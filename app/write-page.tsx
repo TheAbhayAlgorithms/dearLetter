@@ -132,7 +132,7 @@ export default function WritePage() {
                 type="button"
                 key={prompt}
                 onClick={() =>
-                  setBody((value) => value ? `${value}\n\n${prompt}\n` : `${prompt}\n`)
+                  setBody((value: string) => value ? `${value}\n\n${prompt}\n` : `${prompt}\n`)
                 }
                 className="text-left hover:text-ink"
               >
