@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const prompts = [
   "Where are you right now?",
@@ -26,31 +27,24 @@ function dateInputValue(date: Date) {
 
 export default function WritePage() {
   const router = useRouter();
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [email, setEmail] = useState("");
-  const [deliveryDate, setDeliveryDate] = useState("");
+  const [draft] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const saved = window.localStorage.getItem("dear-later-draft");
+    return saved ? JSON.parse(saved) : null;
+  });
+  const [title, setTitle] = useState(draft?.title ?? "");
+  const [body, setBody] = useState(draft?.body ?? "");
+  const [email, setEmail] = useState(draft?.email ?? "");
+  const [deliveryDate, setDeliveryDate] = useState(draft?.deliveryDate ?? "");
   const [showPrompts, setShowPrompts] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    const draft = window.localStorage.getItem("dear-later-draft");
-    if (draft) {
-      const parsed = JSON.parse(draft);
-      setTitle(parsed.title ?? "");
-      setBody(parsed.body ?? "");
-      setEmail(parsed.email ?? "");
-      setDeliveryDate(parsed.deliveryDate ?? "");
-    }
-  }, []);
+  const saved = Boolean(title || body || email || deliveryDate);
 
   useEffect(() => {
     window.localStorage.setItem(
       "dear-later-draft",
       JSON.stringify({ title, body, email, deliveryDate }),
     );
-    setSaved(Boolean(title || body || email || deliveryDate));
   }, [title, body, email, deliveryDate]);
 
   function chooseMonths(months: number) {
@@ -90,9 +84,9 @@ export default function WritePage() {
   return (
     <main className="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
       <header className="mx-auto flex max-w-[640px] items-center justify-between border-b border-hairline pb-5">
-        <a href="/" className="font-serif text-[21px] font-semibold tracking-[-0.02em]">
+        <Link href="/" className="font-serif text-[21px] font-semibold tracking-[-0.02em]">
           Dear Later
-        </a>
+        </Link>
         <nav aria-label="Main navigation" className="flex items-center gap-5 text-sm">
           <a className="text-muted hover:text-ink" href="/my-letters">My letters</a>
           <a className="text-muted hover:text-ink" href="/about">About</a>

@@ -8,13 +8,12 @@ export default function VerifyPage() {
   const params = useParams<{ token: string }>();
   const searchParams = useSearchParams();
   const letterId = searchParams.get("letter");
-  const [status, setStatus] = useState<"waiting" | "sealed" | "error">("waiting");
+  const [status, setStatus] = useState<"waiting" | "sealed" | "error">(
+    letterId ? "waiting" : "error",
+  );
 
   useEffect(() => {
-    if (!letterId) {
-      setStatus("error");
-      return;
-    }
+    if (!letterId) return;
     fetch(`/api/verify/${params.token}?letter=${encodeURIComponent(letterId)}`, {
       method: "POST",
     })

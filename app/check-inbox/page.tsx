@@ -1,6 +1,8 @@
 import { PageHeader } from "../components/page-header";
+import Link from "next/link";
+import { Suspense } from "react";
 
-export default async function CheckInboxPage({
+async function CheckInboxContent({
   searchParams,
 }: {
   searchParams: Promise<{ date?: string; email?: string }>;
@@ -22,10 +24,22 @@ export default async function CheckInboxPage({
           We sent a confirmation link to <strong className="font-medium text-ink">{params.email ?? "your email"}</strong>.
           Open it to seal the letter for {date}.
         </p>
-        <a href="/" className="mt-8 inline-block text-sm underline underline-offset-4">
+        <Link href="/" className="mt-8 inline-block text-sm underline underline-offset-4">
           Write another letter
-        </a>
+        </Link>
       </section>
     </main>
+  );
+}
+
+export default function CheckInboxPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string; email?: string }>;
+}) {
+  return (
+    <Suspense fallback={<main className="min-h-screen px-5 pt-8"><PageHeader /></main>}>
+      <CheckInboxContent searchParams={searchParams} />
+    </Suspense>
   );
 }
