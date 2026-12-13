@@ -55,6 +55,15 @@ export async function POST(request: Request) {
        )`,
       [providerId],
     );
+  } else if (event === "bounced") {
+    await pool.query(
+      `UPDATE letters SET status = 'retrying', next_attempt_at = now() + interval '30 minutes',
+              last_error = 'Hard bounce'
+       WHERE id = (
+         SELECT letter_id FROM delivery_events WHERE provider_message_id = $1 LIMIT 1
+       )`,
+      [providerId],
+    );
   }
   return NextResponse.json({ status: "received" });
 }

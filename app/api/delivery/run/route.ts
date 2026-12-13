@@ -14,7 +14,7 @@ export async function POST() {
   try {
     await client.query("BEGIN");
     const result = await client.query(
-      `SELECT l.*, u.email
+      `      SELECT l.*, u.email, u.backup_email
        FROM letters l
        JOIN users u ON u.id = l.user_id
        WHERE l.status IN ('sealed', 'retrying')
@@ -36,8 +36,12 @@ export async function POST() {
           dateStyle: "long",
         }).format(new Date(letter.written_at));
         const provider = emailProvider();
+        const recipient =
+          letter.last_error === "Hard bounce" && letter.backup_email
+            ? letter.backup_email
+            : letter.email;
         const sent = await provider.send({
-          to: letter.email,
+          to: recipient,
           subject: letter.title ? `A letter from ${written}` : "A letter from your past",
           text: `You wrote this on ${written}. Here is what you wanted to remember.\n\n${body}\n\nWrite back to your future self: ${process.env.APP_URL ?? "http://localhost:3000"}`,
           html: `<p>You wrote this on ${written}. Here is what you wanted to remember.</p><article>${body.replace(/\n/g, "<br>")}</article><p><a href="${process.env.APP_URL ?? "http://localhost:3000"}">Write back to your future self</a></p>`,

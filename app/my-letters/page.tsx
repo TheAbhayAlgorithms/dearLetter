@@ -36,6 +36,15 @@ export default function MyLettersPage() {
     window.location.href = "/api/letters/export";
   }
 
+  async function deleteAccount() {
+    if (!window.confirm("Permanently delete your account and every letter?")) return;
+    const response = await fetch("/api/account", { method: "DELETE" });
+    if (response.ok) {
+      setSignedIn(false);
+      setLetters([]);
+    }
+  }
+
   return (
     <main className="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
       <PageHeader />
@@ -80,6 +89,9 @@ export default function MyLettersPage() {
           <div className="mt-8 flex justify-end">
             <button type="button" onClick={exportLetters} className="text-sm text-muted underline underline-offset-4">
               Export letters
+            </button>
+            <button type="button" onClick={deleteAccount} className="ml-5 text-sm text-muted underline underline-offset-4">
+              Delete account
             </button>
           </div>
           <div className="mt-4 divide-y divide-hairline border-y border-hairline">
