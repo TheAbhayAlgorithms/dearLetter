@@ -41,24 +41,22 @@ export async function PATCH(
     updates.push(`delivery_date = $${values.length + 3}`, `send_at_utc = $${values.length + 4}`);
     values.push(parsed.data.deliveryDate, sendAt);
   }
-  if (parsed.data.email) {
-    updates.push(`email = $${values.length + 3}`);
-    values.push(parsed.data.email.toLowerCase());
+  if (!updates.length && !parsed.data.email) return NextResponse.json({ error: "Nothing to update." }, { status: 400 });
+
+  const ownership = await pool.query(
+    "SELECT id FROM letters WHERE id = $1 AND user_id = $2 AND status = 'sealed'",
+    [id, userId],
+  );
+  if (!ownership.rowCount) {
+    return NextResponse.json({ error: "This letter can no longer be changed." }, { status: 409 });
   }
 
-  if (!updates.length) return NextResponse.json({ error: "Nothing to update." }, { status: 400 });
-  const result = await pool.query(
-    `UPDATE letters SET ${updates.join(", ")}
-     FROM users
-     WHERE letters.id = $1
-       AND letters.user_id = $2
-       AND users.id = letters.user_id
-       AND letters.status = 'sealed'
-     RETURNING letters.id`,
-    [id, userId, ...values],
-  );
-  if (!result.rowCount) {
-    return NextResponse.json({ error: "This letter can no longer be changed." }, { status: 409 });
+  if (updates.length) {
+    await pool.query(
+      `UPDATE letters SET ${updates.join(", ")}
+       WHERE id = $1 AND user_id = $2 AND status = 'sealed'`,
+      [id, userId, ...values],
+    );
   }
   if (parsed.data.email) {
     await pool.query(

@@ -27,6 +27,15 @@ export default function MyLettersPage() {
       .catch(() => undefined);
   }, []);
 
+  async function deleteLetter(id: string) {
+    const response = await fetch(`/api/letters/${id}`, { method: "DELETE" });
+    if (response.ok) setLetters((current) => current.filter((letter) => letter.id !== id));
+  }
+
+  async function exportLetters() {
+    window.location.href = "/api/letters/export";
+  }
+
   return (
     <main className="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
       <PageHeader />
@@ -67,7 +76,13 @@ export default function MyLettersPage() {
         ) : null}
 
         {signedIn && (
-          <div className="mt-8 divide-y divide-hairline border-y border-hairline">
+          <div>
+          <div className="mt-8 flex justify-end">
+            <button type="button" onClick={exportLetters} className="text-sm text-muted underline underline-offset-4">
+              Export letters
+            </button>
+          </div>
+          <div className="mt-4 divide-y divide-hairline border-y border-hairline">
             {letters.length === 0 ? (
               <p className="py-8 text-muted">No letters yet.</p>
             ) : (
@@ -83,9 +98,19 @@ export default function MyLettersPage() {
                       {letter.body}
                     </p>
                   )}
+                  {letter.status === "sealed" && (
+                    <button
+                      type="button"
+                      onClick={() => deleteLetter(letter.id)}
+                      className="mt-5 text-sm text-muted underline underline-offset-4"
+                    >
+                      Delete letter
+                    </button>
+                  )}
                 </article>
               ))
             )}
+          </div>
           </div>
         )}
       </section>
