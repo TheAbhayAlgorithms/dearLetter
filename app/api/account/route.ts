@@ -3,6 +3,28 @@ import { getPool } from "@/lib/db";
 import { getSessionUserId } from "@/lib/session";
 import { z } from "zod";
 
+export async function GET() {
+  const userId = await getSessionUserId();
+  if (!userId) {
+    return NextResponse.json({ error: "Sign in to view account data." }, { status: 401 });
+  }
+  const pool = getPool();
+  if (!pool) {
+    return NextResponse.json({ error: "Database is not configured." }, { status: 503 });
+  }
+  const result = await pool.query(
+    "SELECT email, backup_email FROM users WHERE id = $1",
+    [userId],
+  );
+  if (!result.rowCount) {
+    return NextResponse.json({ error: "Account not found." }, { status: 404 });
+  }
+  return NextResponse.json({
+    email: result.rows[0].email,
+    backupEmail: result.rows[0].backup_email,
+  });
+}
+
 export async function PATCH(request: Request) {
   const userId = await getSessionUserId();
   if (!userId) {

@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   try {
     await client.query("BEGIN");
     const result = await client.query(
-      `      SELECT l.*, u.email, u.backup_email
+      `SELECT l.*, u.email, u.backup_email
        FROM letters l
        JOIN users u ON u.id = l.user_id
        WHERE l.status IN ('sealed', 'retrying')

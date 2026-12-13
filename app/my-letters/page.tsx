@@ -29,6 +29,13 @@ export default function MyLettersPage() {
         setSignedIn(true);
       })
       .catch(() => undefined);
+    fetch("/api/account")
+      .then(async (response) => {
+        if (!response.ok) return;
+        const data = await response.json();
+        setBackupEmail(data.backupEmail ?? "");
+      })
+      .catch(() => undefined);
   }, []);
 
   async function deleteLetter(id: string) {
@@ -112,7 +119,25 @@ export default function MyLettersPage() {
 
         {signedIn && (
           <div>
-          <div className="mt-8 flex justify-end">
+          <div className="mt-8 border-b border-hairline pb-6">
+            <label htmlFor="backup-email" className="block text-sm text-muted">
+              Backup email
+            </label>
+            <div className="mt-2 flex gap-2">
+              <input
+                id="backup-email"
+                type="email"
+                value={backupEmail}
+                onChange={(event) => setBackupEmail(event.target.value)}
+                placeholder="backup@example.com"
+                className="h-11 min-w-0 flex-1 rounded-sm border border-hairline bg-transparent px-3 outline-none focus:border-wax"
+              />
+              <button type="button" onClick={saveBackupEmail} className="h-11 rounded-sm border border-hairline px-4 text-sm">
+                Save
+              </button>
+            </div>
+          </div>
+          <div className="mt-6 flex justify-end">
             <button type="button" onClick={exportLetters} className="text-sm text-muted underline underline-offset-4">
               Export letters
             </button>
@@ -137,13 +162,55 @@ export default function MyLettersPage() {
                     </p>
                   )}
                   {letter.status === "sealed" && (
-                    <button
-                      type="button"
-                      onClick={() => deleteLetter(letter.id)}
-                      className="mt-5 text-sm text-muted underline underline-offset-4"
-                    >
-                      Delete letter
-                    </button>
+                    <div className="mt-5">
+                      {editingLetterId !== letter.id ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingLetterId(letter.id);
+                            setNewDeliveryDate(letter.deliveryDate);
+                            setNewEmail("");
+                          }}
+                          className="text-sm text-muted underline underline-offset-4"
+                        >
+                          Change date or email
+                        </button>
+                      ) : (
+                        <div className="mt-3 grid gap-3 rounded-sm border border-hairline p-4">
+                          <label className="text-sm text-muted" htmlFor={`date-${letter.id}`}>
+                            New delivery date
+                          </label>
+                          <input
+                            id={`date-${letter.id}`}
+                            type="date"
+                            value={newDeliveryDate}
+                            onChange={(event) => setNewDeliveryDate(event.target.value)}
+                            className="h-11 rounded-sm border border-hairline bg-transparent px-3"
+                          />
+                          <label className="text-sm text-muted" htmlFor={`email-${letter.id}`}>
+                            New email
+                          </label>
+                          <input
+                            id={`email-${letter.id}`}
+                            type="email"
+                            value={newEmail}
+                            onChange={(event) => setNewEmail(event.target.value)}
+                            placeholder="owner@example.com"
+                            className="h-11 rounded-sm border border-hairline bg-transparent px-3"
+                          />
+                          <button type="button" onClick={() => updateSealedLetter(letter.id)} className="h-11 rounded-sm bg-wax text-sm text-[#fffaf2]">
+                            Save changes
+                          </button>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => deleteLetter(letter.id)}
+                        className="mt-5 block text-sm text-muted underline underline-offset-4"
+                      >
+                        Delete letter
+                      </button>
+                    </div>
                   )}
                 </article>
               ))
