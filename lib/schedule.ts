@@ -36,6 +36,8 @@ export function deliveryDateAtNine(
 export function isValidFutureDate(dateOnly: string, now = new Date()) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) return false;
   const [year, month, day] = dateOnly.split("-").map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth) return false;
   const selected = new Date(year, month - 1, day);
   const tomorrow = new Date(now);
   tomorrow.setHours(0, 0, 0, 0);
