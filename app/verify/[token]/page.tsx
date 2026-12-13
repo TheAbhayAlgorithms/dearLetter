@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { PageHeader } from "../../components/page-header";
 
-export default function VerifyPage() {
+function VerifyContent() {
   const params = useParams<{ token: string }>();
   const searchParams = useSearchParams();
   const letterId = searchParams.get("letter");
@@ -46,5 +46,13 @@ export default function VerifyPage() {
         </a>
       </section>
     </main>
+  );
+}
+
+export default function VerifyPage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen px-5 pt-8"><PageHeader /></main>}>
+      <VerifyContent />
+    </Suspense>
   );
 }

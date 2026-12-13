@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageHeader } from "../../../components/page-header";
 
-export default function AuthVerifyPage() {
+function AuthVerifyContent() {
   const params = useParams<{ token: string }>();
   const router = useRouter();
   const [error, setError] = useState("");
@@ -26,5 +26,13 @@ export default function AuthVerifyPage() {
         {error && <p className="mt-5 text-muted">{error}</p>}
       </section>
     </main>
+  );
+}
+
+export default function AuthVerifyPage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen px-5 pt-8"><PageHeader /></main>}>
+      <AuthVerifyContent />
+    </Suspense>
   );
 }
