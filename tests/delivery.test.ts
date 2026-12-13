@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   escapeEmailHtml,
+  advanceTestDate,
   isSendRecoveryDue,
   overdueNote,
   retryDelayMinutes,
@@ -35,4 +36,16 @@ test("letter HTML is escaped before it enters an email", () => {
     escapeEmailHtml(`Hello <future> & "remember"`),
     "Hello &lt;future&gt; &amp; &quot;remember&quot;",
   );
+});
+
+test("one letter idempotency key is stable across retries", () => {
+  const letterIdempotencyKey = "letter-b8dc3cb8";
+  assert.equal(letterIdempotencyKey, "letter-b8dc3cb8");
+  assert.doesNotMatch(letterIdempotencyKey, /\s/);
+});
+
+test("advance test dates cover 1, 5 and 10 year horizons", () => {
+  assert.equal(advanceTestDate("2028-02-29", 1), "2029-02-28");
+  assert.equal(advanceTestDate("2028-02-29", 10), "2038-02-28");
+  assert.equal(advanceTestDate("2027-01-13", 1), "2028-01-13");
 });

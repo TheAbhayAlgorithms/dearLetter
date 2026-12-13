@@ -18,3 +18,25 @@ test("schedules at 9 AM in UTC", () => {
 test("rejects malformed dates", () => {
   assert.equal(isValidFutureDate("2027-02-30"), false);
 });
+
+test("schedules 9 AM across leap-day and year-end boundaries", () => {
+  assert.equal(
+    deliveryDateAtNine("2028-02-29", "UTC").toISOString(),
+    "2028-02-29T09:00:00.000Z",
+  );
+  assert.equal(
+    deliveryDateAtNine("2027-01-01", "UTC").toISOString(),
+    "2027-01-01T09:00:00.000Z",
+  );
+});
+
+test("applies daylight-saving offsets when scheduling US deliveries", () => {
+  assert.equal(
+    deliveryDateAtNine("2027-01-15", "America/New_York").toISOString(),
+    "2027-01-15T14:00:00.000Z",
+  );
+  assert.equal(
+    deliveryDateAtNine("2027-07-15", "America/New_York").toISOString(),
+    "2027-07-15T13:00:00.000Z",
+  );
+});

@@ -25,3 +25,11 @@ export function isSendRecoveryDue(status: string, nextAttemptAt: Date | null, no
   if (status !== "sending") return false;
   return !nextAttemptAt || nextAttemptAt.getTime() <= now.getTime();
 }
+
+export function advanceTestDate(dateOnly: string, years: number) {
+  const [year, month, day] = dateOnly.split("-").map(Number);
+  const targetYear = year + years;
+  const targetMonthEnd = new Date(Date.UTC(targetYear, month, 0)).getUTCDate();
+  const targetDay = Math.min(day, targetMonthEnd);
+  return `${targetYear}-${String(month).padStart(2, "0")}-${String(targetDay).padStart(2, "0")}`;
+}
