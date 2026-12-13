@@ -28,6 +28,9 @@ prevent duplicate sends across workers.
 Configure provider delivery and bounce webhooks to update `delivery_events`. Never silently
 discard a hard bounce: keep the letter, try the backup email and let the owner update the address.
 
+Set `CRON_SECRET` and send `Authorization: Bearer <CRON_SECRET>` from external cron.
+Monitor `GET /api/delivery/health`; it fails unless the worker ran within 15 minutes.
+
 ## DNS and email
 
 Send from `letters.yourdomain.com`. Configure SPF, DKIM and DMARC, warm the subdomain,

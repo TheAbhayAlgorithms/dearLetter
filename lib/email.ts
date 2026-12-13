@@ -6,6 +6,7 @@ export interface TransactionalEmailProvider {
     subject: string;
     html: string;
     text: string;
+    idempotencyKey?: string;
   }): Promise<{ id: string }>;
 }
 
@@ -21,9 +22,14 @@ class ResendProvider implements TransactionalEmailProvider {
     subject: string;
     html: string;
     text: string;
+    idempotencyKey?: string;
   }) {
     const from = process.env.EMAIL_FROM ?? "Dear Later <letters@letters.example>";
-    const result = await this.client.emails.send({ from, ...input });
+    const { idempotencyKey, ...message } = input;
+    const result = await this.client.emails.send(
+      { from, ...message },
+      idempotencyKey ? { idempotencyKey } : undefined,
+    );
     if (result.error) throw new Error(result.error.message);
     return { id: result.data?.id ?? "" };
   }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getPool } from "@/lib/db";
 import { decryptLetter } from "@/lib/encryption";
 import { emailProvider } from "@/lib/email";
+import { overdueNote, retryDelayMinutes } from "@/lib/delivery";
 
 export async function POST(request: Request) {
   if (process.env.CRON_SECRET) {
@@ -19,6 +20,11 @@ export async function POST(request: Request) {
   let processed = 0;
   try {
     await client.query("BEGIN");
+    await client.query(
+      `INSERT INTO worker_health (name, last_ran_at)
+       VALUES ('delivery', now())
+       ON CONFLICT (name) DO UPDATE SET last_ran_at = EXCLUDED.last_ran_at`,
+    );
     const result = await client.query(
       `SELECT l.*, u.email, u.backup_email
        FROM letters l
@@ -46,11 +52,16 @@ export async function POST(request: Request) {
           letter.last_error === "Hard bounce" && letter.backup_email
             ? letter.backup_email
             : letter.email;
+        const lateNote = overdueNote(new Date(letter.send_at_utc));
+        const subject = letter.title
+          ? `A letter from ${written}`
+          : "A letter from your past";
         const sent = await provider.send({
           to: recipient,
-          subject: letter.title ? `A letter from ${written}` : "A letter from your past",
-          text: `You wrote this on ${written}. Here is what you wanted to remember.\n\n${body}\n\nWrite back to your future self: ${process.env.APP_URL ?? "http://localhost:3000"}`,
-          html: `<p>You wrote this on ${written}. Here is what you wanted to remember.</p><article>${body.replace(/\n/g, "<br>")}</article><p><a href="${process.env.APP_URL ?? "http://localhost:3000"}">Write back to your future self</a></p>`,
+          subject,
+          idempotencyKey: letter.idempotency_key,
+          text: `You wrote this on ${written}. Here is what you wanted to remember.\n\n${body}${lateNote}\n\nWrite back to your future self: ${process.env.APP_URL ?? "http://localhost:3000"}`,
+          html: `<p>You wrote this on ${written}. Here is what you wanted to remember.</p><article>${body.replace(/\n/g, "<br>")}</article>${lateNote ? `<p><em>${lateNote.trim()}</em></p>` : ""}<p><a href="${process.env.APP_URL ?? "http://localhost:3000"}">Write back to your future self</a></p>`,
         });
         await client.query(
           `UPDATE letters SET status = 'sent', sent_at = now(), last_error = NULL
@@ -64,9 +75,8 @@ export async function POST(request: Request) {
         );
         processed++;
       } catch (error) {
-        const retryMinutes = [30, 120, 360, 1440, 4320];
         const attempt = Number(letter.attempt_count) + 1;
-        const minutes = retryMinutes[Math.min(attempt - 1, retryMinutes.length - 1)];
+        const minutes = retryDelayMinutes(attempt);
         await client.query(
           `UPDATE letters
            SET status = $2, next_attempt_at = now() + ($3 * interval '1 minute'),
@@ -74,7 +84,7 @@ export async function POST(request: Request) {
            WHERE id = $1`,
           [
             letter.id,
-            attempt >= retryMinutes.length ? "failed" : "retrying",
+            attempt >= 5 ? "failed" : "retrying",
             minutes,
             error instanceof Error ? error.message : "Delivery failed",
           ],
