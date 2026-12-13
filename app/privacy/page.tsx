@@ -25,6 +25,16 @@ export default function PrivacyPage() {
           Letters are not read or monitored. If you are struggling or feel unsafe, contact a
           trusted person or a local crisis service. In an emergency, call your local emergency number.
         </p>
+        <p className="mt-4">
+          <a
+            className="underline underline-offset-4"
+            href="https://findahelpline.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Find a crisis helpline
+          </a>
+        </p>
         <p className="mt-8 text-sm text-muted">
           Please review this policy for the laws that apply to you, including India&apos;s DPDP Act
           and GDPR.

@@ -44,5 +44,7 @@ CREATE TABLE IF NOT EXISTS auth_tokens (
   used_at timestamptz
 );
 
+ALTER TABLE auth_tokens ADD COLUMN IF NOT EXISTS payload jsonb;
+
 CREATE INDEX IF NOT EXISTS letters_due_idx
   ON letters(status, send_at_utc, next_attempt_at);

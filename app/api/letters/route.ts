@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { getPool } from "@/lib/db";
 import { decryptLetter, encryptLetter } from "@/lib/encryption";
+import { allowRequest } from "@/lib/rate-limit";
 import { deliveryDateAtNine, isValidFutureDate } from "@/lib/schedule";
 import { emailProvider } from "@/lib/email";
 const schema = z.object({
@@ -15,6 +16,11 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const ip = forwarded?.split(",")[0]?.trim() || "local";
+  if (!allowRequest(`letter:${ip}`, 5)) {
+    return NextResponse.json({ error: "Too many letters. Please wait before trying again." }, { status: 429 });
+  }
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) {
     return NextResponse.json({ error: "Please check the letter details." }, { status: 400 });

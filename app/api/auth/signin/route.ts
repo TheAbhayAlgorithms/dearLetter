@@ -3,8 +3,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPool } from "@/lib/db";
 import { emailProvider } from "@/lib/email";
+import { allowRequest } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const ip = forwarded?.split(",")[0]?.trim() || "local";
+  if (!allowRequest(`signin:${ip}`, 5)) {
+    return NextResponse.json({ error: "Too many sign-in requests. Please wait." }, { status: 429 });
+  }
   const parsed = z.object({ email: z.string().trim().email().max(254) }).safeParse(
     await request.json(),
   );
