@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS auth_tokens (
   hashed_token text PRIMARY KEY,
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   purpose text NOT NULL,
+  payload jsonb,
   expires_at timestamptz NOT NULL,
   used_at timestamptz
 );

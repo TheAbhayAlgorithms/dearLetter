@@ -20,6 +20,11 @@ export default function PrivacyPage() {
           You may export or permanently delete your account data at any time once account access
           is available. Sealed letters remain unreadable to the account owner until delivery.
         </p>
+        <h2 className="mt-10 text-xl">Care</h2>
+        <p className="mt-3 text-lg">
+          Letters are not read or monitored. If you are struggling or feel unsafe, contact a
+          trusted person or a local crisis service. In an emergency, call your local emergency number.
+        </p>
         <p className="mt-8 text-sm text-muted">
           Please review this policy for the laws that apply to you, including India&apos;s DPDP Act
           and GDPR.

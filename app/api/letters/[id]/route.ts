@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { getPool } from "@/lib/db";
 import { getSessionUserId } from "@/lib/session";
 import { deliveryDateAtNine, isValidFutureDate } from "@/lib/schedule";
+import { emailProvider } from "@/lib/email";
 
 export async function PATCH(
   request: Request,
@@ -59,10 +61,20 @@ export async function PATCH(
     );
   }
   if (parsed.data.email) {
+    const rawToken = randomBytes(32).toString("base64url");
+    const hashedToken = createHash("sha256").update(rawToken).digest("hex");
     await pool.query(
-      "UPDATE users SET email = $1, email_verified_at = NULL WHERE id = $2",
-      [parsed.data.email.toLowerCase(), userId],
+      `INSERT INTO auth_tokens (hashed_token, user_id, purpose, payload, expires_at)
+       VALUES ($1, $2, 'email_change', $3, now() + interval '24 hours')`,
+      [hashedToken, userId, JSON.stringify({ letterId: id, email: parsed.data.email.toLowerCase() })],
     );
+    const baseUrl = process.env.APP_URL ?? "http://localhost:3000";
+    await emailProvider().send({
+      to: parsed.data.email,
+      subject: "Confirm this email for Dear Later",
+      text: `Open this link to use this address for your letter:\n${baseUrl}/verify-email/${rawToken}`,
+      html: `<p>Open this link to use this address for your letter:</p><p><a href="${baseUrl}/verify-email/${rawToken}">Confirm email address</a></p>`,
+    });
   }
   return NextResponse.json({ status: "updated" });
 }
