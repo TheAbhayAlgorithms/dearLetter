@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getPool } from "@/lib/db";
 import { decryptLetter } from "@/lib/encryption";
 import { emailProvider } from "@/lib/email";
-import { overdueNote, retryDelayMinutes } from "@/lib/delivery";
+import { escapeEmailHtml, overdueNote, retryDelayMinutes } from "@/lib/delivery";
 
 export async function POST(request: Request) {
   if (process.env.CRON_SECRET) {
@@ -29,7 +29,10 @@ export async function POST(request: Request) {
       `SELECT l.*, u.email, u.backup_email
        FROM letters l
        JOIN users u ON u.id = l.user_id
-       WHERE l.status IN ('sealed', 'retrying')
+       WHERE (
+           l.status IN ('sealed', 'retrying')
+           OR (l.status = 'sending' AND (l.next_attempt_at IS NULL OR l.next_attempt_at <= now()))
+         )
          AND l.send_at_utc <= now()
          AND (l.next_attempt_at IS NULL OR l.next_attempt_at <= now())
        ORDER BY l.send_at_utc
@@ -39,7 +42,11 @@ export async function POST(request: Request) {
 
     for (const letter of result.rows) {
       await client.query(
-        "UPDATE letters SET status = 'sending', attempt_count = attempt_count + 1 WHERE id = $1",
+        `UPDATE letters
+         SET status = 'sending',
+             attempt_count = attempt_count + 1,
+             next_attempt_at = now() + interval '10 minutes'
+         WHERE id = $1`,
         [letter.id],
       );
       try {
@@ -61,7 +68,7 @@ export async function POST(request: Request) {
           subject,
           idempotencyKey: letter.idempotency_key,
           text: `You wrote this on ${written}. Here is what you wanted to remember.\n\n${body}${lateNote}\n\nWrite back to your future self: ${process.env.APP_URL ?? "http://localhost:3000"}`,
-          html: `<p>You wrote this on ${written}. Here is what you wanted to remember.</p><article>${body.replace(/\n/g, "<br>")}</article>${lateNote ? `<p><em>${lateNote.trim()}</em></p>` : ""}<p><a href="${process.env.APP_URL ?? "http://localhost:3000"}">Write back to your future self</a></p>`,
+          html: `<p>You wrote this on ${written}. Here is what you wanted to remember.</p><article>${escapeEmailHtml(body).replace(/\n/g, "<br>")}</article>${lateNote ? `<p><em>${escapeEmailHtml(lateNote.trim())}</em></p>` : ""}<p><a href="${process.env.APP_URL ?? "http://localhost:3000"}">Write back to your future self</a></p>`,
         });
         await client.query(
           `UPDATE letters SET status = 'sent', sent_at = now(), last_error = NULL
