@@ -1,22 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeader } from "../components/page-header";
 
 export default function MyLettersPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [letters, setLetters] = useState<Array<{
+    id: string;
+    title: string | null;
+    deliveryDate: string;
+    writtenAt: string;
+    status: string;
+    body: string | null;
+  }>>([]);
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/letters")
+      .then(async (response) => {
+        if (!response.ok) return;
+        const data = await response.json();
+        setLetters(data.letters ?? []);
+        setSignedIn(true);
+      })
+      .catch(() => undefined);
+  }, []);
 
   return (
     <main className="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
       <PageHeader />
       <section className="mx-auto mt-16 max-w-[640px]">
         <h1 className="font-serif text-3xl">My letters</h1>
-        {!sent ? (
+        {!sent && !signedIn ? (
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              setSent(true);
+              fetch("/api/auth/signin", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email }),
+              }).then(() => setSent(true));
             }}
             className="mt-8 max-w-md"
           >
@@ -36,10 +60,33 @@ export default function MyLettersPage() {
               Send sign-in link
             </button>
           </form>
-        ) : (
+        ) : sent ? (
           <p className="mt-8 leading-7 text-muted">
             Check <strong className="font-medium text-ink">{email}</strong>. A one-time sign-in link will be there shortly.
           </p>
+        ) : null}
+
+        {signedIn && (
+          <div className="mt-8 divide-y divide-hairline border-y border-hairline">
+            {letters.length === 0 ? (
+              <p className="py-8 text-muted">No letters yet.</p>
+            ) : (
+              letters.map((letter) => (
+                <article key={letter.id} className="py-6">
+                  <h2 className="font-serif text-xl">{letter.title || "Untitled letter"}</h2>
+                  <p className="mt-2 text-sm text-muted">
+                    {letter.status === "sealed" ? "Sealed" : letter.status} ·
+                    {" "}Arrives {letter.deliveryDate}
+                  </p>
+                  {letter.body && (
+                    <p className="mt-6 whitespace-pre-wrap font-serif text-[19px] leading-[1.7]">
+                      {letter.body}
+                    </p>
+                  )}
+                </article>
+              ))
+            )}
+          </div>
         )}
       </section>
     </main>
