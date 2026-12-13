@@ -15,6 +15,10 @@ const newsreader = Newsreader({
 export const metadata: Metadata = {
   title: "Dear Later",
   description: "Write a letter to your future self.",
+  openGraph: {
+    title: "Dear Later",
+    description: "Write a letter to your future self.",
+  },
   robots: { index: true, follow: true },
 };
 

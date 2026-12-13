@@ -6,6 +6,10 @@ import { PageHeader } from "../components/page-header";
 export default function MyLettersPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [backupEmail, setBackupEmail] = useState("");
+  const [editingLetterId, setEditingLetterId] = useState<string | null>(null);
+  const [newDeliveryDate, setNewDeliveryDate] = useState("");
+  const [newEmail, setNewEmail] = useState("");
   const [letters, setLetters] = useState<Array<{
     id: string;
     title: string | null;
@@ -44,6 +48,26 @@ export default function MyLettersPage() {
     if (response.ok) {
       setSignedIn(false);
       setLetters([]);
+    }
+
+    async function saveBackupEmail() {
+      await fetch("/api/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ backupEmail: backupEmail || null }),
+      });
+    }
+
+    async function updateSealedLetter(id: string) {
+      await fetch(`/api/letters/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          deliveryDate: newDeliveryDate || undefined,
+          email: newEmail || undefined,
+        }),
+      });
+      setEditingLetterId(null);
     }
   }
 

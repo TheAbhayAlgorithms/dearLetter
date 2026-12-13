@@ -3,7 +3,13 @@ import { getPool } from "@/lib/db";
 import { decryptLetter } from "@/lib/encryption";
 import { emailProvider } from "@/lib/email";
 
-export async function POST() {
+export async function POST(request: Request) {
+  if (process.env.CRON_SECRET) {
+    const provided = request.headers.get("authorization");
+    if (provided !== `Bearer ${process.env.CRON_SECRET}`) {
+      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+    }
+  }
   const pool = getPool();
   if (!pool) {
     return NextResponse.json({ status: "ok", processed: 0, configured: false });
