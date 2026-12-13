@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: dear_later
+      POSTGRES_USER: dear_later
+      POSTGRES_PASSWORD: local-development-only
+    ports:
+      - "5432:5432"
+    volumes:
+      - dear-later-postgres:/var/lib/postgresql/data
+
+volumes:
+  dear-later-postgres:

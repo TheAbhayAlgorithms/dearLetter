@@ -10,6 +10,15 @@ Dear Later is a Next.js, TypeScript and PostgreSQL service for sealed, future-da
 4. Configure a Resend API key and the sending subdomain
 5. Start the app: `npm run dev`
 
+For a local PostgreSQL container:
+
+```bash
+docker compose up -d postgres
+npm run db:migrate
+```
+
+Set `DATABASE_URL=postgresql://dear_later:local-development-only@localhost:5432/dear_later`.
+
 ## Environment
 
 - `DATABASE_URL`: PostgreSQL connection string
@@ -35,6 +44,18 @@ Monitor `GET /api/delivery/health`; it fails unless the worker ran within 15 min
 
 Send from `letters.yourdomain.com`. Configure SPF, DKIM and DMARC, warm the subdomain,
 test inbox placement across major providers, and keep domain registration renewed.
+
+## Deployment checklist
+
+Before accepting letters in production:
+
+- Set every value in `.env.example` in the deployment platform; never commit `.env.local`
+- Run `npm run db:migrate` against the production database
+- Generate `LETTER_MASTER_KEY` and `SESSION_SECRET` as separate high-entropy secrets
+- Configure the dedicated sender domain, SPF, DKIM, DMARC and provider webhooks
+- Configure the cron route with `Authorization: Bearer <CRON_SECRET>` every five minutes
+- Alert on `/api/delivery/health` for any 503 response or five-minute heartbeat gap
+- Configure cross-region database and key backups, then record restore-test dates
 
 ## Backups
 
