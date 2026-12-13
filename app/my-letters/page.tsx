@@ -33,11 +33,13 @@ export default function MyLettersPage() {
   }
 
   async function exportLetters() {
-    window.location.href = "/api/letters/export";
+    const anchor = document.createElement("a");
+    anchor.href = "/api/letters/export";
+    anchor.download = "dear-later-export.json";
+    anchor.click();
   }
 
   async function deleteAccount() {
-    if (!window.confirm("Permanently delete your account and every letter?")) return;
     const response = await fetch("/api/account", { method: "DELETE" });
     if (response.ok) {
       setSignedIn(false);

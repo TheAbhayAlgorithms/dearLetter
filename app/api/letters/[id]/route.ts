@@ -61,7 +61,7 @@ export async function PATCH(
   if (parsed.data.email) {
     await pool.query(
       "UPDATE users SET email = $1, email_verified_at = NULL WHERE id = $2",
-      [parsed.data.email.toLower(), userId],
+      [parsed.data.email.toLowerCase(), userId],
     );
   }
   return NextResponse.json({ status: "updated" });
