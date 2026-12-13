@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dear Later
 
-## Getting Started
+Dear Later is a Next.js, TypeScript and PostgreSQL service for sealed, future-dated letters.
 
-First, run the development server:
+## Setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Install dependencies: `npm install`
+2. Copy `.env.example` to `.env.local`
+3. Provision PostgreSQL and run `psql "$DATABASE_URL" -f migrations/001_initial.sql`
+4. Configure a Resend API key and the sending subdomain
+5. Start the app: `npm run dev`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `DATABASE_URL`: PostgreSQL connection string
+- `LETTER_MASTER_KEY`: secret used to protect per-letter data keys
+- `SESSION_SECRET`: secret used to sign passwordless sign-in sessions
+- `RESEND_API_KEY`: transactional email provider key
+- `EMAIL_FROM`: sender address on the dedicated letters subdomain
+- `APP_URL`: public application URL
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Delivery
 
-## Learn More
+Run `POST /api/delivery/run` every five minutes through a platform cron or worker. The
+database query uses `FOR UPDATE SKIP LOCKED`; the letter idempotency key and status transitions
+prevent duplicate sends across workers.
 
-To learn more about Next.js, take a look at the following resources:
+Configure provider delivery and bounce webhooks to update `delivery_events`. Never silently
+discard a hard bounce: keep the letter, try the backup email and let the owner update the address.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## DNS and email
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Send from `letters.yourdomain.com`. Configure SPF, DKIM and DMARC, warm the subdomain,
+test inbox placement across major providers, and keep domain registration renewed.
 
-## Deploy on Vercel
+## Backups
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Take daily encrypted PostgreSQL backups in a second region. Restore to an isolated
+environment every quarter and verify that both letter ciphertext and key material remain
+recoverable. Keep key material in a separate KMS or secret-manager backup.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Tests
+
+Run `npm test` for scheduling and encryption tests. Run `npm run lint` and `npm run build`
+before deployment.

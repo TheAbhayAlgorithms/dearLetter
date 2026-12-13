@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
 import { z } from "zod";
 import { getPool } from "@/lib/db";
 import { encryptLetter } from "@/lib/encryption";
 import { deliveryDateAtNine, isValidFutureDate } from "@/lib/schedule";
 import { emailProvider } from "@/lib/email";
+import { decryptLetter } from "@/lib/encryption";
 
 const schema = z.object({
   title: z.string().max(160).optional(),
