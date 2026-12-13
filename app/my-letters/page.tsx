@@ -56,26 +56,26 @@ export default function MyLettersPage() {
       setSignedIn(false);
       setLetters([]);
     }
+  }
 
-    async function saveBackupEmail() {
-      await fetch("/api/account", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ backupEmail: backupEmail || null }),
-      });
-    }
+  async function saveBackupEmail() {
+    await fetch("/api/account", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ backupEmail: backupEmail || null }),
+    });
+  }
 
-    async function updateSealedLetter(id: string) {
-      await fetch(`/api/letters/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          deliveryDate: newDeliveryDate || undefined,
-          email: newEmail || undefined,
-        }),
-      });
-      setEditingLetterId(null);
-    }
+  async function updateSealedLetter(id: string) {
+    await fetch(`/api/letters/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        deliveryDate: newDeliveryDate || undefined,
+        email: newEmail || undefined,
+      }),
+    });
+    setEditingLetterId(null);
   }
 
   return (
