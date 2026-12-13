@@ -1,0 +1,83 @@
+import { NextResponse } from "next/server";
+import { getPool } from "@/lib/db";
+import { decryptLetter } from "@/lib/encryption";
+import { emailProvider } from "@/lib/email";
+
+export async function POST() {
+  const pool = getPool();
+  if (!pool) {
+    return NextResponse.json({ status: "ok", processed: 0, configured: false });
+  }
+
+  const client = await pool.connect();
+  let processed = 0;
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `SELECT l.*, u.email
+       FROM letters l
+       JOIN users u ON u.id = l.user_id
+       WHERE l.status IN ('sealed', 'retrying')
+         AND l.send_at_utc <= now()
+         AND (l.next_attempt_at IS NULL OR l.next_attempt_at <= now())
+       ORDER BY l.send_at_utc
+       LIMIT 25
+       FOR UPDATE SKIP LOCKED`,
+    );
+
+    for (const letter of result.rows) {
+      await client.query(
+        "UPDATE letters SET status = 'sending', attempt_count = attempt_count + 1 WHERE id = $1",
+        [letter.id],
+      );
+      try {
+        const body = decryptLetter(letter.encrypted_body, letter.encrypted_data_key);
+        const written = new Intl.DateTimeFormat("en-GB", {
+          dateStyle: "long",
+        }).format(new Date(letter.written_at));
+        const provider = emailProvider();
+        const sent = await provider.send({
+          to: letter.email,
+          subject: letter.title ? `A letter from ${written}` : "A letter from your past",
+          text: `You wrote this on ${written}. Here is what you wanted to remember.\n\n${body}\n\nWrite back to your future self: ${process.env.APP_URL ?? "http://localhost:3000"}`,
+          html: `<p>You wrote this on ${written}. Here is what you wanted to remember.</p><article>${body.replace(/\n/g, "<br>")}</article><p><a href="${process.env.APP_URL ?? "http://localhost:3000"}">Write back to your future self</a></p>`,
+        });
+        await client.query(
+          `UPDATE letters SET status = 'sent', sent_at = now(), last_error = NULL
+           WHERE id = $1`,
+          [letter.id],
+        );
+        await client.query(
+          `INSERT INTO delivery_events (letter_id, provider_message_id, event)
+           VALUES ($1, $2, 'sent')`,
+          [letter.id, sent.id],
+        );
+        processed++;
+      } catch (error) {
+        const retryMinutes = [30, 120, 360, 1440, 4320];
+        const attempt = Number(letter.attempt_count) + 1;
+        const minutes = retryMinutes[Math.min(attempt - 1, retryMinutes.length - 1)];
+        await client.query(
+          `UPDATE letters
+           SET status = $2, next_attempt_at = now() + ($3 * interval '1 minute'),
+               last_error = $4
+           WHERE id = $1`,
+          [
+            letter.id,
+            attempt >= retryMinutes.length ? "failed" : "retrying",
+            minutes,
+            error instanceof Error ? error.message : "Delivery failed",
+          ],
+        );
+      }
+    }
+    await client.query("COMMIT");
+    return NextResponse.json({ status: "ok", processed });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Delivery run failed", error);
+    return NextResponse.json({ error: "Delivery run failed." }, { status: 500 });
+  } finally {
+    client.release();
+  }
+}
