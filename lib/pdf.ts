@@ -185,7 +185,7 @@ export async function generateLetterPdf(input: {
   page.drawText("Dear Later", {
     x: MARGIN_X,
     y,
-    size: 22,
+    size: 28,
     font,
     color: INK_COLOR,
   });
@@ -211,7 +211,7 @@ export async function generateLetterPdf(input: {
 
   // Optional title
   if (input.title?.trim()) {
-    const titleSize = 26;
+    const titleSize = 34;
     const titleLines = wrapLines(input.title.trim(), font, titleSize, CONTENT_WIDTH);
     for (const line of titleLines) {
       let x = MARGIN_X;
@@ -219,7 +219,7 @@ export async function generateLetterPdf(input: {
         page.drawText(tok.text, { x, y, size: titleSize, font, color: INK_COLOR });
         x += safeMeasure(font, tok.text, titleSize);
       }
-      y -= 32;
+      y -= 40;
     }
     y -= 10;
   }

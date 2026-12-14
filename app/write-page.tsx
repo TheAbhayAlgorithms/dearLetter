@@ -355,7 +355,7 @@ function WriteForm() {
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           placeholder="A title, if you'd like"
-          className="mb-5 w-full border-0 bg-transparent p-0 font-serif text-[26px] leading-tight text-ink outline-none placeholder:text-muted/65 sm:text-[30px]"
+          className="mb-5 w-full border-0 bg-transparent p-0 font-serif text-[34px] leading-tight text-ink outline-none placeholder:text-muted/65 sm:text-[40px]"
         />
 
         {/* Highlight toolbar */}
