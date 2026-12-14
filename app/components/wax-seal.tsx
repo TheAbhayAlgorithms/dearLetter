@@ -38,7 +38,7 @@ export function WaxSeal({ className = "" }: { className?: string }) {
         <circle
           cx="50"
           cy="50"
-          r="29"
+          r="30"
           fill="url(#wax-inner)"
           stroke="#5c1110"
           strokeWidth="2"
@@ -46,28 +46,31 @@ export function WaxSeal({ className = "" }: { className?: string }) {
         <circle
           cx="50"
           cy="50"
-          r="26"
+          r="27"
           fill="none"
           stroke="rgba(255,190,180,0.18)"
           strokeWidth="1"
         />
-        {/* Embossed calligraphic monogram */}
-        <path
-          d="M40,63 C37,63 35,60 36,56 C38,48 44,36 53,33 C59,31 64,34 63,39 C62,43 57,46 51,46 C57,47 61,51 60,57 C58,63 50,66 42,64 C39,63 38,60 40,58"
+
+        {/* Embossed "Dear Letter" signature (DL + cursive flourish) */}
+        <g
           fill="none"
-          stroke="#550e0d"
-          strokeWidth="3.2"
           strokeLinecap="round"
           strokeLinejoin="round"
-        />
-        <path
-          d="M40,62 C37,62 35,59 36,55 C38,47 44,35 53,32 C59,30 64,33 63,38 C62,42 57,45 51,45 C57,46 61,50 60,56 C58,62 50,65 42,63 C39,62 38,59 40,57"
-          fill="none"
-          stroke="rgba(235,145,135,0.35)"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        >
+          {/* Shadow pass */}
+          <path
+            d="M36,36 L34,60 M32,37 C44,33 52,41 49,51 C46,59 37,61 31,59 M56,34 C53,45 50,55 49,60 C55,59 63,56 69,55 C65,58 58,64 43,66"
+            stroke="#4e0c0b"
+            strokeWidth="3.2"
+          />
+          {/* Highlight pass */}
+          <path
+            d="M36,35 L34,59 M32,36 C44,32 52,40 49,50 C46,58 37,60 31,58 M56,33 C53,44 50,54 49,59 C55,58 63,55 69,54 C65,57 58,63 43,65"
+            stroke="rgba(245,170,160,0.42)"
+            strokeWidth="1.5"
+          />
+        </g>
       </svg>
     </div>
   );
