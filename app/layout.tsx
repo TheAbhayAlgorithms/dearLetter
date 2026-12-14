@@ -24,7 +24,7 @@ const themeScript = `
   try {
     var t = localStorage.getItem('dear-later-theme');
     if (t !== 'light' && t !== 'dark') {
-      t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      t = 'light';
     }
     document.documentElement.dataset.theme = t;
   } catch (e) {}

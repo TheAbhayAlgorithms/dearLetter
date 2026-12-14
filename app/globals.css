@@ -46,31 +46,6 @@
   --hl-violet-bg: rgba(182, 118, 214, 0.18);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: rgba(16, 21, 33, 0.56);
-    --paper-edge: rgba(255, 255, 255, 0.12);
-    --paper-shadow: 0 28px 70px -12px rgba(0, 0, 0, 0.55), 0 6px 20px -4px rgba(0, 0, 0, 0.35);
-    --backdrop-image: url("/bg-night.jpg");
-    --backdrop-tint: linear-gradient(180deg, rgba(8, 12, 24, 0.22) 0%, rgba(6, 9, 18, 0.3) 100%);
-    --ink: #f2ece2;
-    --muted: #b5ad9f;
-    --hairline: rgba(255, 255, 255, 0.12);
-    --wax: #b23334;
-
-    --hl-blue-ink: #7ab3f5;
-    --hl-blue-bg: rgba(88, 155, 235, 0.18);
-    --hl-amber-ink: #ebb35e;
-    --hl-amber-bg: rgba(226, 168, 75, 0.18);
-    --hl-crimson-ink: #ee7d7d;
-    --hl-crimson-bg: rgba(224, 96, 96, 0.18);
-    --hl-green-ink: #7ec779;
-    --hl-green-bg: rgba(102, 184, 97, 0.18);
-    --hl-violet-ink: #c68ee0;
-    --hl-violet-bg: rgba(182, 118, 214, 0.18);
-  }
-}
-
 @theme inline {
   --color-paper: var(--paper);
   --color-ink: var(--ink);
