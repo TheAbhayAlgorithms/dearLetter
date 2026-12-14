@@ -1,9 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { PaperShell } from "./components/paper-shell";
 import { SlotsCard } from "./components/slots-card";
-import { SealAnimation } from "./components/seal-animation";
 import {
   HIGHLIGHT_COLORS,
   HighlightColor,
@@ -140,6 +140,7 @@ export default function WritePage() {
 }
 
 function WriteForm() {
+  const router = useRouter();
   const editorRef = useRef<HTMLDivElement>(null);
   const [draft] = useState<Draft | null>(() => readDraft());
   const [title, setTitle] = useState(draft?.title ?? "");
@@ -147,7 +148,6 @@ function WriteForm() {
   const [email, setEmail] = useState(draft?.email ?? "");
   const [deliveryDate, setDeliveryDate] = useState(draft?.deliveryDate ?? "");
   const [submitting, setSubmitting] = useState(false);
-  const [sealedInfo, setSealedInfo] = useState<{ email: string; deliveryDate: string } | null>(null);
   const [error, setError] = useState("");
   const [activeHighlight, setActiveHighlight] = useState<HighlightColor | null>(null);
   const [usedToday, setUsedToday] = useState(() => readDailyUsed());
@@ -331,9 +331,10 @@ function WriteForm() {
         return;
       }
       writeDailyUsed(usedToday + 1);
-      setUsedToday((prev) => Math.min(prev + 1, 5));
       window.localStorage.removeItem("dear-later-draft");
-      setSealedInfo({ email, deliveryDate });
+      router.push(
+        `/check-inbox?date=${encodeURIComponent(deliveryDate)}&email=${encodeURIComponent(email)}`,
+      );
     } catch {
       setError("Network error. Please check your connection and try again.");
     } finally {
@@ -344,25 +345,6 @@ function WriteForm() {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const maxDate = addYears(new Date(), 50);
-
-  if (sealedInfo) {
-    return (
-      <PaperShell>
-        <SealAnimation
-          email={sealedInfo.email}
-          deliveryDate={sealedInfo.deliveryDate}
-          onReset={() => {
-            setSealedInfo(null);
-            setTitle("");
-            setBody("");
-            setEmail("");
-            setDeliveryDate("");
-            setError("");
-          }}
-        />
-      </PaperShell>
-    );
-  }
 
   return (
     <PaperShell>
