@@ -143,6 +143,23 @@ function WriteForm() {
     setBody(serializeEditor(editorRef.current));
   }
 
+  function findHighlightSpan(node: Node | null): HTMLElement | null {
+    let cur: Node | null = node;
+    while (cur && cur !== editorRef.current) {
+      if (cur instanceof HTMLElement && cur.dataset.hl) return cur;
+      cur = cur.parentNode;
+    }
+    return null;
+  }
+
+  function createHighlightSpan(color: HighlightColor, text: string) {
+    const span = document.createElement("span");
+    span.dataset.hl = color;
+    span.className = `hl-${color}`;
+    span.textContent = text;
+    return span;
+  }
+
   function applyHighlight(color: HighlightColor | null) {
     const editor = editorRef.current;
     if (!editor) return;
@@ -157,25 +174,80 @@ function WriteForm() {
     const range = selection.getRangeAt(0);
     if (range.collapsed) {
       setActiveHighlight(color);
+      // If clearing while cursor is inside a highlighted span, step outside it
+      if (!color) {
+        const currentSpan = findHighlightSpan(range.startContainer);
+        if (currentSpan) {
+          const afterRange = document.createRange();
+          afterRange.setStartAfter(currentSpan);
+          afterRange.collapse(true);
+          const zwsp = document.createTextNode("\u200B");
+          afterRange.insertNode(zwsp);
+          afterRange.setStart(zwsp, 1);
+          afterRange.collapse(true);
+          selection.removeAllRanges();
+          selection.addRange(afterRange);
+        }
+      }
       return;
     }
 
     const selectedText = range.toString();
     if (!selectedText) return;
 
-    range.deleteContents();
-    if (color) {
-      const span = document.createElement("span");
-      span.dataset.hl = color;
-      span.className = `hl-${color}`;
-      span.textContent = selectedText;
-      range.insertNode(span);
-      range.setStartAfter(span);
-    } else {
-      const textNode = document.createTextNode(selectedText);
-      range.insertNode(textNode);
-      range.setStartAfter(textNode);
+    // Case 1: Selection is inside a single highlighted <span>
+    const enclosingSpan = findHighlightSpan(range.commonAncestorContainer);
+    if (enclosingSpan) {
+      const spanColor = enclosingSpan.dataset.hl;
+      const fullText = enclosingSpan.textContent ?? "";
+      const preRange = document.createRange();
+      preRange.selectNodeContents(enclosingSpan);
+      preRange.setEnd(range.startContainer, range.startOffset);
+      const beforeText = preRange.toString();
+
+      const postRange = document.createRange();
+      postRange.selectNodeContents(enclosingSpan);
+      postRange.setStart(range.endContainer, range.endOffset);
+      const afterText = postRange.toString();
+
+      const fragment = document.createDocumentFragment();
+      if (beforeText && spanColor && isHighlightColor(spanColor)) {
+        fragment.appendChild(createHighlightSpan(spanColor, beforeText));
+      } else if (beforeText) {
+        fragment.appendChild(document.createTextNode(beforeText));
+      }
+
+      const middleNode = color
+        ? createHighlightSpan(color, selectedText)
+        : document.createTextNode(selectedText);
+      fragment.appendChild(middleNode);
+
+      if (afterText && spanColor && isHighlightColor(spanColor)) {
+        fragment.appendChild(createHighlightSpan(spanColor, afterText));
+      } else if (afterText) {
+        fragment.appendChild(document.createTextNode(afterText));
+      }
+
+      if (fullText) {
+        enclosingSpan.replaceWith(fragment);
+        const nextRange = document.createRange();
+        nextRange.selectNodeContents(middleNode);
+        nextRange.collapse(false);
+        selection.removeAllRanges();
+        selection.addRange(nextRange);
+      }
+      setActiveHighlight(null);
+      syncBodyFromEditor();
+      return;
     }
+
+    // Case 2: Selection spans plain text or multiple nodes
+    range.deleteContents();
+    const insertedNode = color
+      ? createHighlightSpan(color, selectedText)
+      : document.createTextNode(selectedText);
+    range.insertNode(insertedNode);
+    range.setStartAfter(insertedNode);
     range.collapse(true);
     selection.removeAllRanges();
     selection.addRange(range);
