@@ -4,7 +4,7 @@ import { ThemeToggle } from "./theme-toggle";
 export function PageHeader() {
   return (
     <header className="flex items-center justify-between border-b border-hairline pb-4">
-      <Link href="/" className="font-serif text-[22px] font-semibold tracking-[-0.02em]">
+      <Link href="/" className="font-serif text-[28px] font-normal tracking-[-0.02em] sm:text-[32px]">
         Dear Later
       </Link>
       <nav aria-label="Main navigation" className="flex items-center gap-4 text-sm sm:gap-5">
