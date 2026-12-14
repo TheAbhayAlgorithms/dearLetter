@@ -11,13 +11,6 @@ import {
   stripHighlightMarkup,
 } from "@/lib/highlights";
 
-const prompts = [
-  "Where are you right now?",
-  "What is worrying you?",
-  "Who matters most today?",
-  "What do you hope has changed?",
-];
-
 function addYears(date: Date, years: number) {
   const copy = new Date(date);
   copy.setFullYear(copy.getFullYear() + years);
@@ -128,11 +121,9 @@ function WriteForm() {
   const [body, setBody] = useState(draft?.body ?? "");
   const [email, setEmail] = useState(draft?.email ?? "");
   const [deliveryDate, setDeliveryDate] = useState(draft?.deliveryDate ?? "");
-  const [showPrompts, setShowPrompts] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [activeHighlight, setActiveHighlight] = useState<HighlightColor | null>(null);
-  const saved = Boolean(title || stripHighlightMarkup(body).trim() || email || deliveryDate);
 
   useEffect(() => {
     if (editorRef.current && draft?.body) {
@@ -190,16 +181,6 @@ function WriteForm() {
     selection.addRange(range);
     setActiveHighlight(null);
     syncBodyFromEditor();
-  }
-
-  function insertPrompt(prompt: string) {
-    const editor = editorRef.current;
-    if (!editor) return;
-    const prefix = body.trim() ? "\n\n" : "";
-    const next = `${body}${prefix}${prompt}\n`;
-    populateEditor(editor, next);
-    setBody(next);
-    editor.focus();
   }
 
   function chooseMonths(months: number) {
@@ -332,33 +313,6 @@ function WriteForm() {
           }}
           className="letter-editor min-h-[290px] w-full whitespace-pre-wrap border-0 bg-transparent p-0 font-serif text-[19px] leading-[1.75] tracking-[-0.01em] outline-none sm:min-h-[340px] sm:text-[20px]"
         />
-
-        <div className="mt-3 min-h-5 text-right text-xs text-muted" aria-live="polite">
-          {saved ? "Draft saved on this device" : ""}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowPrompts((value) => !value)}
-          className="mt-5 text-sm text-muted underline decoration-hairline underline-offset-4 hover:text-ink"
-          aria-expanded={showPrompts}
-        >
-          Writing prompts
-        </button>
-        {showPrompts && (
-          <div className="mt-4 grid gap-2 border-l border-hairline pl-5 text-sm text-muted">
-            {prompts.map((prompt) => (
-              <button
-                type="button"
-                key={prompt}
-                onClick={() => insertPrompt(prompt)}
-                className="text-left hover:text-ink"
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
-        )}
 
         <section className="mt-10 border-t border-hairline pt-7" aria-labelledby="delivery-heading">
           <h2 id="delivery-heading" className="font-serif text-xl">When should it arrive?</h2>
