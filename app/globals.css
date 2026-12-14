@@ -1,11 +1,74 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #f7f4ee;
-  --ink: #1f1d1a;
-  --muted: #6f695f;
-  --hairline: #e3ddd2;
-  --wax: #8e3b2f;
+  --paper: #f8f4ec;
+  --paper-edge: #e4dccf;
+  --paper-shadow: 0 24px 60px -15px rgba(24, 22, 18, 0.32), 0 4px 16px -4px rgba(24, 22, 18, 0.14);
+  --backdrop-image: url("/bg-day.jpg");
+  --backdrop-tint: linear-gradient(180deg, rgba(25, 45, 72, 0.08) 0%, rgba(18, 28, 20, 0.14) 100%);
+  --ink: #2a2621;
+  --muted: #766e62;
+  --hairline: #e2dad0;
+  --wax: #9e2a2b;
+
+  --hl-blue-ink: #2b6cb0;
+  --hl-blue-bg: rgba(59, 125, 216, 0.12);
+  --hl-amber-ink: #b4690e;
+  --hl-amber-bg: rgba(199, 125, 26, 0.14);
+  --hl-crimson-ink: #a62b2b;
+  --hl-crimson-bg: rgba(184, 58, 58, 0.12);
+  --hl-green-ink: #387535;
+  --hl-green-bg: rgba(71, 133, 68, 0.13);
+  --hl-violet-ink: #7b3599;
+  --hl-violet-bg: rgba(142, 68, 173, 0.12);
+}
+
+:root[data-theme="dark"] {
+  --paper: #1e1b18;
+  --paper-edge: #342f29;
+  --paper-shadow: 0 28px 70px -12px rgba(0, 0, 0, 0.68), 0 6px 20px -4px rgba(0, 0, 0, 0.45);
+  --backdrop-image: url("/bg-night.jpg");
+  --backdrop-tint: linear-gradient(180deg, rgba(8, 12, 24, 0.25) 0%, rgba(6, 9, 18, 0.35) 100%);
+  --ink: #efe8dc;
+  --muted: #a69d8e;
+  --hairline: #38322c;
+  --wax: #b23334;
+
+  --hl-blue-ink: #7ab3f5;
+  --hl-blue-bg: rgba(88, 155, 235, 0.18);
+  --hl-amber-ink: #ebb35e;
+  --hl-amber-bg: rgba(226, 168, 75, 0.18);
+  --hl-crimson-ink: #ee7d7d;
+  --hl-crimson-bg: rgba(224, 96, 96, 0.18);
+  --hl-green-ink: #7ec779;
+  --hl-green-bg: rgba(102, 184, 97, 0.18);
+  --hl-violet-ink: #c68ee0;
+  --hl-violet-bg: rgba(182, 118, 214, 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1e1b18;
+    --paper-edge: #342f29;
+    --paper-shadow: 0 28px 70px -12px rgba(0, 0, 0, 0.68), 0 6px 20px -4px rgba(0, 0, 0, 0.45);
+    --backdrop-image: url("/bg-night.jpg");
+    --backdrop-tint: linear-gradient(180deg, rgba(8, 12, 24, 0.25) 0%, rgba(6, 9, 18, 0.35) 100%);
+    --ink: #efe8dc;
+    --muted: #a69d8e;
+    --hairline: #38322c;
+    --wax: #b23334;
+
+    --hl-blue-ink: #7ab3f5;
+    --hl-blue-bg: rgba(88, 155, 235, 0.18);
+    --hl-amber-ink: #ebb35e;
+    --hl-amber-bg: rgba(226, 168, 75, 0.18);
+    --hl-crimson-ink: #ee7d7d;
+    --hl-crimson-bg: rgba(224, 96, 96, 0.18);
+    --hl-green-ink: #7ec779;
+    --hl-green-bg: rgba(102, 184, 97, 0.18);
+    --hl-violet-ink: #c68ee0;
+    --hl-violet-bg: rgba(182, 118, 214, 0.18);
+  }
 }
 
 @theme inline {
@@ -23,31 +86,75 @@
 }
 
 html {
-  background: var(--paper);
+  background-color: #21303f;
 }
 
 body {
   margin: 0;
-  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-inter), sans-serif;
+  background-image: var(--backdrop-tint), var(--backdrop-image);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  transition: background-image 0.3s ease, color 0.2s ease;
+}
+
+.paper-card {
+  background-color: var(--paper);
+  border: 1px solid var(--paper-edge);
+  box-shadow: var(--paper-shadow);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hl-blue {
+  color: var(--hl-blue-ink);
+  background-color: var(--hl-blue-bg);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+
+.hl-amber {
+  color: var(--hl-amber-ink);
+  background-color: var(--hl-amber-bg);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+
+.hl-crimson {
+  color: var(--hl-crimson-ink);
+  background-color: var(--hl-crimson-bg);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+
+.hl-green {
+  color: var(--hl-green-ink);
+  background-color: var(--hl-green-bg);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+
+.hl-violet {
+  color: var(--hl-violet-ink);
+  background-color: var(--hl-violet-bg);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+
+.letter-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  opacity: 0.7;
+  pointer-events: none;
 }
 
 ::selection {
-  background: #dfcfc5;
+  background: rgba(158, 42, 43, 0.2);
 }
 
 button,
 input,
 textarea {
   font: inherit;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #292724;
-    --ink: #f4efe5;
-    --muted: #bbb3a6;
-    --hairline: #45413b;
-  }
 }
