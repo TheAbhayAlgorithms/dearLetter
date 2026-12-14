@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PageHeader } from "../components/page-header";
+import { PaperShell } from "../components/paper-shell";
+import { HighlightedText } from "../components/highlighted-text";
 
 export default function MyLettersPage() {
   const [email, setEmail] = useState("");
@@ -79,9 +80,8 @@ export default function MyLettersPage() {
   }
 
   return (
-    <main className="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
-      <PageHeader />
-      <section className="mx-auto mt-16 max-w-[640px]">
+    <PaperShell>
+      <section className="mt-10">
         <h1 className="font-serif text-3xl">My letters</h1>
         {!sent && !signedIn ? (
           <form
@@ -157,8 +157,8 @@ export default function MyLettersPage() {
                     {" "}Arrives {letter.deliveryDate}
                   </p>
                   {letter.body && (
-                    <p className="mt-6 whitespace-pre-wrap font-serif text-[19px] leading-[1.7]">
-                      {letter.body}
+                    <p className="mt-6 whitespace-pre-wrap font-serif text-[19px] leading-[1.7] tracking-[-0.01em]">
+                      <HighlightedText text={letter.body} />
                     </p>
                   )}
                   {letter.status === "sealed" && (
@@ -219,6 +219,6 @@ export default function MyLettersPage() {
           </div>
         )}
       </section>
-    </main>
+    </PaperShell>
   );
 }

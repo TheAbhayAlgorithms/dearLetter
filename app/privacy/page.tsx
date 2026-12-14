@@ -1,10 +1,9 @@
-import { PageHeader } from "../components/page-header";
+import { PaperShell } from "../components/paper-shell";
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
-      <PageHeader />
-      <article className="mx-auto mt-16 max-w-[640px] font-serif leading-[1.75]">
+    <PaperShell>
+      <article className="mt-10 font-serif leading-[1.75]">
         <h1 className="text-3xl">Privacy</h1>
         <p className="mt-6 text-lg">
           Dear Later stores your email, time zone and encrypted letter. We do not sell personal
@@ -40,6 +39,6 @@ export default function PrivacyPage() {
           and GDPR.
         </p>
       </article>
-    </main>
+    </PaperShell>
   );
 }
