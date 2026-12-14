@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getPool } from "@/lib/db";
 
 export async function POST(
@@ -10,7 +11,7 @@ export async function POST(
   const { searchParams } = new URL(request.url);
   const letterId = searchParams.get("letter");
   const pool = getPool();
-  if (!pool || !letterId) {
+  if (!pool || !letterId || !z.string().uuid().safeParse(letterId).success) {
     return NextResponse.json({ error: "Invalid or expired link." }, { status: 400 });
   }
 

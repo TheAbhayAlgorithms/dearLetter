@@ -25,7 +25,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid signature." }, { status: 401 });
   }
 
-  const parsed = eventSchema.safeParse(JSON.parse(raw));
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+  }
+  const parsed = eventSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid event." }, { status: 400 });
   const eventType = parsed.data.type;
   const providerId = parsed.data.data.id;

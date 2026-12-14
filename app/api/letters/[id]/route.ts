@@ -13,6 +13,9 @@ export async function PATCH(
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in to manage this letter." }, { status: 401 });
   const { id } = await context.params;
+  if (!z.string().uuid().safeParse(id).success) {
+    return NextResponse.json({ error: "Letter not found." }, { status: 404 });
+  }
   const parsed = z.object({
     deliveryDate: z.string().optional(),
     email: z.string().email().max(254).optional(),
@@ -86,6 +89,9 @@ export async function DELETE(
   const userId = await getSessionUserId();
   if (!userId) return NextResponse.json({ error: "Sign in to manage this letter." }, { status: 401 });
   const { id } = await context.params;
+  if (!z.string().uuid().safeParse(id).success) {
+    return NextResponse.json({ error: "Letter not found." }, { status: 404 });
+  }
   const pool = getPool();
   if (!pool) return NextResponse.json({ error: "Database is not configured." }, { status: 503 });
   const result = await pool.query(

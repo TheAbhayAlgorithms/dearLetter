@@ -4,6 +4,10 @@ import { decryptLetter } from "@/lib/encryption";
 import { emailProvider } from "@/lib/email";
 import { escapeEmailHtml, overdueNote, retryDelayMinutes } from "@/lib/delivery";
 
+export async function GET(request: Request) {
+  return POST(request);
+}
+
 export async function POST(request: Request) {
   if (process.env.CRON_SECRET) {
     const provided = request.headers.get("authorization");

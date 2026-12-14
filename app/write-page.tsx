@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -25,19 +25,47 @@ function dateInputValue(date: Date) {
   ].join("-");
 }
 
+type Draft = {
+  title?: string;
+  body?: string;
+  email?: string;
+  deliveryDate?: string;
+};
+
+function readDraft(): Draft | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem("dear-later-draft");
+    return raw ? (JSON.parse(raw) as Draft) : null;
+  } catch {
+    return null;
+  }
+}
+
+const emptySubscribe = () => () => {};
+
 export default function WritePage() {
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  if (!isClient) {
+    return <main className="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pt-12" />;
+  }
+  return <WriteForm />;
+}
+
+function WriteForm() {
   const router = useRouter();
-  const [draft] = useState(() => {
-    if (typeof window === "undefined") return null;
-    const saved = window.localStorage.getItem("dear-later-draft");
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [draft] = useState<Draft | null>(() => readDraft());
   const [title, setTitle] = useState(draft?.title ?? "");
   const [body, setBody] = useState(draft?.body ?? "");
   const [email, setEmail] = useState(draft?.email ?? "");
   const [deliveryDate, setDeliveryDate] = useState(draft?.deliveryDate ?? "");
   const [showPrompts, setShowPrompts] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
   const saved = Boolean(title || body || email || deliveryDate);
 
   useEffect(() => {
@@ -61,17 +89,25 @@ export default function WritePage() {
     event.preventDefault();
     if (!body.trim() || !email.trim() || !deliveryDate) return;
     setSubmitting(true);
+    setError("");
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     try {
-      await fetch("/api/letters", {
+      const response = await fetch("/api/letters", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, body, email, deliveryDate, timezone }),
       });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as { error?: string } | null;
+        setError(data?.error ?? "We could not prepare the letter. Please try again.");
+        return;
+      }
       window.localStorage.removeItem("dear-later-draft");
       router.push(
         `/check-inbox?date=${encodeURIComponent(deliveryDate)}&email=${encodeURIComponent(email)}`,
       );
+    } catch {
+      setError("Network error. Please check your connection and try again.");
     } finally {
       setSubmitting(false);
     }
@@ -195,6 +231,11 @@ export default function WritePage() {
           >
             {submitting ? "Sealing..." : "Seal letter"}
           </button>
+          {error && (
+            <p role="alert" className="mt-3 text-sm text-wax">
+              {error}
+            </p>
+          )}
           <p className="mt-4 text-xs leading-5 text-muted">
             We&apos;ll send a confirmation link first. Nothing is sealed until you open it.
           </p>

@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { getPool } from "@/lib/db";
 import { decryptLetter, encryptLetter } from "@/lib/encryption";
 import { allowRequest } from "@/lib/rate-limit";
 import { deliveryDateAtNine, isValidFutureDate } from "@/lib/schedule";
 import { emailProvider } from "@/lib/email";
+import { getSessionUserId } from "@/lib/session";
 const schema = z.object({
   title: z.string().max(160).optional(),
   body: z.string().trim().min(1).max(100000),
@@ -103,23 +103,12 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret) {
+  if (!process.env.SESSION_SECRET) {
     return NextResponse.json({ error: "Session secret is not configured." }, { status: 503 });
   }
-  const cookieStore = await cookies();
-  const session = cookieStore.get("dear_later_session")?.value;
-  if (!session) {
+  const userId = await getSessionUserId();
+  if (!userId) {
     return NextResponse.json({ error: "Sign in to view your letters." }, { status: 401 });
-  }
-  const [userId, suppliedSignature] = session.split(".");
-  if (!userId || !suppliedSignature) {
-    return NextResponse.json({ error: "Invalid session." }, { status: 401 });
-  }
-  const expected = createHmac("sha256", secret).update(userId).digest();
-  const supplied = Buffer.from(suppliedSignature, "base64url");
-  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
-    return NextResponse.json({ error: "Invalid session." }, { status: 401 });
   }
 
   const pool = getPool();
