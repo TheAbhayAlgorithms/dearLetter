@@ -211,7 +211,7 @@ export async function generateLetterPdf(input: {
 
   // Optional title
   if (input.title?.trim()) {
-    const titleSize = 34;
+    const titleSize = 38;
     const titleLines = wrapLines(input.title.trim(), font, titleSize, CONTENT_WIDTH);
     for (const line of titleLines) {
       let x = MARGIN_X;
@@ -219,7 +219,7 @@ export async function generateLetterPdf(input: {
         page.drawText(tok.text, { x, y, size: titleSize, font, color: INK_COLOR });
         x += safeMeasure(font, tok.text, titleSize);
       }
-      y -= 40;
+      y -= 44;
     }
     y -= 10;
   }

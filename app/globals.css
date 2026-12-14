@@ -115,8 +115,10 @@ body {
   background: rgba(158, 42, 43, 0.2);
 }
 
-button,
-input,
-textarea {
-  font: inherit;
+@layer base {
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
 }
