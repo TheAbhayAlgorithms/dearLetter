@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PaperShell } from "../components/paper-shell";
 import { HighlightedText } from "../components/highlighted-text";
+import { SlotsCard } from "../components/slots-card";
 
 export default function MyLettersPage() {
   const [email, setEmail] = useState("");
@@ -119,6 +120,16 @@ export default function MyLettersPage() {
 
         {signedIn && (
           <div>
+          <div className="mt-6">
+            <SlotsCard
+              inTransit={
+                letters.filter(
+                  (l) => l.status === "sealed" || l.status === "retrying" || l.status === "sending",
+                ).length
+              }
+              maxSlots={5}
+            />
+          </div>
           <div className="mt-8 border-b border-hairline pb-6">
             <label htmlFor="backup-email" className="block text-sm text-muted">
               Backup email

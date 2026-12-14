@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { PaperShell } from "./components/paper-shell";
+import { SlotsCard } from "./components/slots-card";
 import {
   HIGHLIGHT_COLORS,
   HighlightColor,
@@ -124,6 +125,20 @@ function WriteForm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [activeHighlight, setActiveHighlight] = useState<HighlightColor | null>(null);
+  const [inTransit, setInTransit] = useState(0);
+
+  useEffect(() => {
+    fetch("/api/letters")
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { letters?: Array<{ status: string }> };
+        const count = (data.letters ?? []).filter(
+          (l) => l.status === "sealed" || l.status === "retrying" || l.status === "sending",
+        ).length;
+        setInTransit(count);
+      })
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (editorRef.current && draft?.body) {
@@ -447,6 +462,9 @@ function WriteForm() {
           <p className="mt-4 pr-16 text-xs leading-5 text-muted">
             We&apos;ll send a confirmation link first. Nothing is sealed until you open it.
           </p>
+          <div className="mt-6 max-w-sm">
+            <SlotsCard inTransit={inTransit} maxSlots={5} />
+          </div>
         </section>
       </form>
     </PaperShell>
