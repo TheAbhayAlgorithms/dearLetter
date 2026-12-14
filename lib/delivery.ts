@@ -1,3 +1,5 @@
+import { HIGHLIGHT_COLORS, isHighlightColor } from "./highlights";
+
 export function retryDelayMinutes(attempt: number) {
   const delays = [30, 120, 360, 1440, 4320];
   return delays[Math.min(Math.max(attempt - 1, 0), delays.length - 1)];
@@ -19,6 +21,23 @@ export function escapeEmailHtml(value: string) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+const COLOR_MAP = Object.fromEntries(
+  HIGHLIGHT_COLORS.map((c) => [c.id, { color: c.emailColor, bg: c.emailBg }]),
+);
+
+export function renderLetterHtml(value: string) {
+  const escaped = escapeEmailHtml(value);
+  const withHighlights = escaped.replace(
+    /\[\[hl:(blue|amber|crimson|green|violet)\]\]([\s\S]*?)\[\[\/hl\]\]/g,
+    (_match, color: string, content: string) => {
+      if (!isHighlightColor(color)) return content;
+      const palette = COLOR_MAP[color];
+      return `<span style="color:${palette.color};background-color:${palette.bg};padding:0 3px;border-radius:3px;">${content}</span>`;
+    },
+  );
+  return withHighlights.replace(/\n/g, "<br>");
 }
 
 export function isSendRecoveryDue(status: string, nextAttemptAt: Date | null, now = new Date()) {

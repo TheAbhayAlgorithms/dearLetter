@@ -1,8 +1,15 @@
 "use client";
 
-import { FormEvent, useEffect, useState, useSyncExternalStore } from "react";
+import { FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { PaperShell } from "./components/paper-shell";
+import {
+  HIGHLIGHT_COLORS,
+  HighlightColor,
+  isHighlightColor,
+  parseHighlightSegments,
+  stripHighlightMarkup,
+} from "@/lib/highlights";
 
 const prompts = [
   "Where are you right now?",
@@ -42,6 +49,59 @@ function readDraft(): Draft | null {
   }
 }
 
+function serializeEditor(root: HTMLElement): string {
+  function walk(node: Node): string {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.textContent ?? "";
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return "";
+    const el = node as HTMLElement;
+    if (el.tagName === "BR") return "\n";
+
+    const hl = el.dataset.hl;
+    let inner = "";
+    el.childNodes.forEach((child) => {
+      inner += walk(child);
+    });
+
+    if (hl && isHighlightColor(hl) && inner) {
+      return `[[hl:${hl}]]${inner}[[/hl]]`;
+    }
+    if ((el.tagName === "DIV" || el.tagName === "P") && el.previousSibling) {
+      return `\n${inner}`;
+    }
+    return inner;
+  }
+
+  let result = "";
+  root.childNodes.forEach((child) => {
+    result += walk(child);
+  });
+  return result.replace(/\u00a0/g, " ").replace(/\u200b/g, "");
+}
+
+function populateEditor(root: HTMLElement, serialized: string) {
+  root.replaceChildren();
+  if (!serialized) return;
+  const segments = parseHighlightSegments(serialized);
+  for (const segment of segments) {
+    const lines = segment.text.split("\n");
+    lines.forEach((line, idx) => {
+      if (idx > 0) root.appendChild(document.createElement("br"));
+      if (!line) return;
+      if (segment.color) {
+        const span = document.createElement("span");
+        span.dataset.hl = segment.color;
+        span.className = `hl-${segment.color}`;
+        span.textContent = line;
+        root.appendChild(span);
+      } else {
+        root.appendChild(document.createTextNode(line));
+      }
+    });
+  }
+}
+
 const emptySubscribe = () => () => {};
 
 export default function WritePage() {
@@ -51,13 +111,18 @@ export default function WritePage() {
     () => false,
   );
   if (!isClient) {
-    return <main className="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pt-12" />;
+    return (
+      <PaperShell>
+        <div className="mt-10 min-h-[420px]" />
+      </PaperShell>
+    );
   }
   return <WriteForm />;
 }
 
 function WriteForm() {
   const router = useRouter();
+  const editorRef = useRef<HTMLDivElement>(null);
   const [draft] = useState<Draft | null>(() => readDraft());
   const [title, setTitle] = useState(draft?.title ?? "");
   const [body, setBody] = useState(draft?.body ?? "");
@@ -66,7 +131,14 @@ function WriteForm() {
   const [showPrompts, setShowPrompts] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const saved = Boolean(title || body || email || deliveryDate);
+  const [activeHighlight, setActiveHighlight] = useState<HighlightColor | null>(null);
+  const saved = Boolean(title || stripHighlightMarkup(body).trim() || email || deliveryDate);
+
+  useEffect(() => {
+    if (editorRef.current && draft?.body) {
+      populateEditor(editorRef.current, draft.body);
+    }
+  }, [draft?.body]);
 
   useEffect(() => {
     window.localStorage.setItem(
@@ -74,6 +146,61 @@ function WriteForm() {
       JSON.stringify({ title, body, email, deliveryDate }),
     );
   }, [title, body, email, deliveryDate]);
+
+  function syncBodyFromEditor() {
+    if (!editorRef.current) return;
+    setBody(serializeEditor(editorRef.current));
+  }
+
+  function applyHighlight(color: HighlightColor | null) {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0 || !editor.contains(selection.anchorNode)) {
+      setActiveHighlight(color);
+      editor.focus();
+      return;
+    }
+
+    const range = selection.getRangeAt(0);
+    if (range.collapsed) {
+      setActiveHighlight(color);
+      return;
+    }
+
+    const selectedText = range.toString();
+    if (!selectedText) return;
+
+    range.deleteContents();
+    if (color) {
+      const span = document.createElement("span");
+      span.dataset.hl = color;
+      span.className = `hl-${color}`;
+      span.textContent = selectedText;
+      range.insertNode(span);
+      range.setStartAfter(span);
+    } else {
+      const textNode = document.createTextNode(selectedText);
+      range.insertNode(textNode);
+      range.setStartAfter(textNode);
+    }
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    setActiveHighlight(null);
+    syncBodyFromEditor();
+  }
+
+  function insertPrompt(prompt: string) {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const prefix = body.trim() ? "\n\n" : "";
+    const next = `${body}${prefix}${prompt}\n`;
+    populateEditor(editor, next);
+    setBody(next);
+    editor.focus();
+  }
 
   function chooseMonths(months: number) {
     const date = new Date();
@@ -87,7 +214,8 @@ function WriteForm() {
 
   async function sealLetter(event: FormEvent) {
     event.preventDefault();
-    if (!body.trim() || !email.trim() || !deliveryDate) return;
+    const plain = stripHighlightMarkup(body).trim();
+    if (!plain || !email.trim() || !deliveryDate) return;
     setSubmitting(true);
     setError("");
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -118,35 +246,91 @@ function WriteForm() {
   const maxDate = addYears(new Date(), 50);
 
   return (
-    <main className="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
-      <header className="mx-auto flex max-w-[640px] items-center justify-between border-b border-hairline pb-5">
-        <Link href="/" className="font-serif text-[21px] font-semibold tracking-[-0.02em]">
-          Dear Later
-        </Link>
-        <nav aria-label="Main navigation" className="flex items-center gap-5 text-sm">
-          <a className="text-muted hover:text-ink" href="/my-letters">My letters</a>
-          <a className="text-muted hover:text-ink" href="/about">About</a>
-        </nav>
-      </header>
-
-      <form onSubmit={sealLetter} className="mx-auto mt-12 max-w-[640px] sm:mt-16">
+    <PaperShell>
+      <form onSubmit={sealLetter} className="mt-8 sm:mt-10">
         <label className="sr-only" htmlFor="title">Letter title</label>
         <input
           id="title"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           placeholder="A title, if you'd like"
-          className="mb-6 w-full border-0 bg-transparent p-0 text-sm text-muted outline-none placeholder:text-muted/70"
+          className="mb-5 w-full border-0 bg-transparent p-0 text-sm text-muted outline-none placeholder:text-muted/70"
         />
 
-        <label className="sr-only" htmlFor="letter">Your letter</label>
-        <textarea
-          id="letter"
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          placeholder="Dear future me,"
-          required
-          className="min-h-[330px] w-full resize-none border-0 bg-transparent p-0 font-serif text-[19px] leading-[1.7] outline-none placeholder:text-ink sm:min-h-[390px] sm:text-[20px]"
+        {/* Highlight toolbar */}
+        <div
+          className="mb-5 flex flex-wrap items-center gap-2 border-y border-hairline py-2.5 text-xs"
+          role="toolbar"
+          aria-label="Highlight text colors"
+        >
+          <span className="mr-1 text-muted">Highlight:</span>
+          {HIGHLIGHT_COLORS.map((color) => {
+            const active = activeHighlight === color.id;
+            return (
+              <button
+                key={color.id}
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  applyHighlight(active ? null : color.id);
+                }}
+                aria-label={`Highlight ${color.label}`}
+                aria-pressed={active}
+                title={`${color.label} (select text first, or click to type in color)`}
+                className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition-transform hover:scale-110 ${
+                  active ? "scale-110 border-ink ring-2 ring-ink/20" : "border-transparent"
+                }`}
+                style={{ backgroundColor: color.swatch }}
+              />
+            );
+          })}
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              applyHighlight(null);
+            }}
+            className="ml-1 rounded-sm border border-hairline px-2 py-0.5 text-muted transition-colors hover:border-muted hover:text-ink"
+          >
+            Clear
+          </button>
+          <span className="ml-auto hidden text-[11px] text-muted sm:inline">
+            Select text &amp; pick a color
+          </span>
+        </div>
+
+        {/* Paper editor */}
+        <div
+          ref={editorRef}
+          role="textbox"
+          aria-multiline="true"
+          aria-label="Your letter"
+          contentEditable
+          suppressContentEditableWarning
+          data-placeholder="Dear future me,"
+          onInput={syncBodyFromEditor}
+          onKeyUp={() => {
+            if (activeHighlight && editorRef.current) {
+              const sel = window.getSelection();
+              if (sel && sel.rangeCount > 0 && sel.isCollapsed) {
+                const node = sel.anchorNode;
+                const parent = node?.parentElement;
+                if (parent && parent.dataset.hl !== activeHighlight && editorRef.current.contains(parent)) {
+                  const span = document.createElement("span");
+                  span.dataset.hl = activeHighlight;
+                  span.className = `hl-${activeHighlight}`;
+                  span.textContent = "\u200B";
+                  const range = sel.getRangeAt(0);
+                  range.insertNode(span);
+                  range.setStart(span.firstChild!, 1);
+                  range.collapse(true);
+                  sel.removeAllRanges();
+                  sel.addRange(range);
+                }
+              }
+            }
+          }}
+          className="letter-editor min-h-[290px] w-full whitespace-pre-wrap border-0 bg-transparent p-0 font-serif text-[19px] leading-[1.75] tracking-[-0.01em] outline-none sm:min-h-[340px] sm:text-[20px]"
         />
 
         <div className="mt-3 min-h-5 text-right text-xs text-muted" aria-live="polite">
@@ -156,7 +340,7 @@ function WriteForm() {
         <button
           type="button"
           onClick={() => setShowPrompts((value) => !value)}
-          className="mt-7 text-sm text-muted underline decoration-hairline underline-offset-4 hover:text-ink"
+          className="mt-5 text-sm text-muted underline decoration-hairline underline-offset-4 hover:text-ink"
           aria-expanded={showPrompts}
         >
           Writing prompts
@@ -167,9 +351,7 @@ function WriteForm() {
               <button
                 type="button"
                 key={prompt}
-                onClick={() =>
-                  setBody((value: string) => value ? `${value}\n\n${prompt}\n` : `${prompt}\n`)
-                }
+                onClick={() => insertPrompt(prompt)}
                 className="text-left hover:text-ink"
               >
                 {prompt}
@@ -178,9 +360,9 @@ function WriteForm() {
           </div>
         )}
 
-        <section className="mt-14 border-t border-hairline pt-8" aria-labelledby="delivery-heading">
+        <section className="mt-10 border-t border-hairline pt-7" aria-labelledby="delivery-heading">
           <h2 id="delivery-heading" className="font-serif text-xl">When should it arrive?</h2>
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               ["6 months", () => chooseMonths(6)],
               ["1 year", () => chooseYears(1)],
@@ -191,7 +373,7 @@ function WriteForm() {
                 type="button"
                 key={String(label)}
                 onClick={choose as () => void}
-                className="min-h-11 rounded-sm border border-hairline px-3 text-sm hover:border-muted"
+                className="min-h-11 rounded-sm border border-hairline px-3 text-sm transition-colors hover:border-muted"
               >
                 {String(label)}
               </button>
@@ -212,7 +394,7 @@ function WriteForm() {
             className="mt-2 h-11 w-full rounded-sm border border-hairline bg-transparent px-3 outline-none focus:border-wax"
           />
 
-          <label className="mt-7 block text-sm text-muted" htmlFor="email">Your email</label>
+          <label className="mt-6 block text-sm text-muted" htmlFor="email">Your email</label>
           <input
             id="email"
             type="email"
@@ -226,8 +408,8 @@ function WriteForm() {
 
           <button
             type="submit"
-            disabled={submitting || !body.trim() || !email || !deliveryDate}
-            className="mt-7 h-12 w-full rounded-sm bg-wax px-5 text-sm font-medium text-[#fffaf2] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+            disabled={submitting || !stripHighlightMarkup(body).trim() || !email || !deliveryDate}
+            className="mt-6 h-12 w-full rounded-sm bg-wax px-6 text-sm font-medium text-[#fffaf2] transition-opacity disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
           >
             {submitting ? "Sealing..." : "Seal letter"}
           </button>
@@ -236,11 +418,11 @@ function WriteForm() {
               {error}
             </p>
           )}
-          <p className="mt-4 text-xs leading-5 text-muted">
+          <p className="mt-4 pr-16 text-xs leading-5 text-muted">
             We&apos;ll send a confirmation link first. Nothing is sealed until you open it.
           </p>
         </section>
       </form>
-    </main>
+    </PaperShell>
   );
 }

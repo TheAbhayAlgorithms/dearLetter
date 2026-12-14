@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getPool } from "@/lib/db";
 import { decryptLetter } from "@/lib/encryption";
 import { emailProvider } from "@/lib/email";
-import { escapeEmailHtml, overdueNote, retryDelayMinutes } from "@/lib/delivery";
+import { overdueNote, renderLetterHtml, retryDelayMinutes } from "@/lib/delivery";
+import { stripHighlightMarkup } from "@/lib/highlights";
 
 export async function GET(request: Request) {
   return POST(request);
@@ -67,12 +68,13 @@ export async function POST(request: Request) {
         const subject = letter.title
           ? `A letter from ${written}`
           : "A letter from your past";
+        const plainBody = stripHighlightMarkup(body);
         const sent = await provider.send({
           to: recipient,
           subject,
           idempotencyKey: letter.idempotency_key,
-          text: `You wrote this on ${written}. Here is what you wanted to remember.\n\n${body}${lateNote}\n\nWrite back to your future self: ${process.env.APP_URL ?? "http://localhost:3000"}`,
-          html: `<p>You wrote this on ${written}. Here is what you wanted to remember.</p><article>${escapeEmailHtml(body).replace(/\n/g, "<br>")}</article>${lateNote ? `<p><em>${escapeEmailHtml(lateNote.trim())}</em></p>` : ""}<p><a href="${process.env.APP_URL ?? "http://localhost:3000"}">Write back to your future self</a></p>`,
+          text: `You wrote this on ${written}. Here is what you wanted to remember.\n\n${plainBody}${lateNote}\n\nWrite back to your future self: ${process.env.APP_URL ?? "http://localhost:3000"}`,
+          html: `<p>You wrote this on ${written}. Here is what you wanted to remember.</p><article>${renderLetterHtml(body)}</article>${lateNote ? `<p><em>${renderLetterHtml(lateNote.trim())}</em></p>` : ""}<p><a href="${process.env.APP_URL ?? "http://localhost:3000"}">Write back to your future self</a></p>`,
         });
         await client.query(
           `UPDATE letters SET status = 'sent', sent_at = now(), last_error = NULL
