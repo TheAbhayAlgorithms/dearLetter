@@ -311,7 +311,7 @@ function WriteForm() {
               }
             }
           }}
-          className="letter-editor min-h-[290px] w-full whitespace-pre-wrap border-0 bg-transparent p-0 font-serif text-[19px] leading-[1.75] tracking-[-0.01em] outline-none sm:min-h-[340px] sm:text-[20px]"
+          className="letter-editor min-h-[340px] w-full whitespace-pre-wrap border-0 bg-transparent p-0 font-serif text-[20px] leading-[1.75] tracking-[-0.01em] outline-none sm:min-h-[420px] sm:text-[21px]"
         />
 
         <section className="mt-10 border-t border-hairline pt-7" aria-labelledby="delivery-heading">

@@ -4,11 +4,11 @@ import { WaxSeal } from "./wax-seal";
 
 export function PaperShell({ children }: { children: ReactNode }) {
   return (
-    <main className="min-h-screen px-4 py-8 sm:px-6 sm:py-12">
-      <div className="paper-card relative mx-auto max-w-[660px] rounded-xl px-6 pb-20 pt-7 sm:px-11 sm:pb-24 sm:pt-9">
+    <main className="flex min-h-screen flex-col justify-center px-4 py-6 sm:px-8 sm:py-10">
+      <div className="paper-card relative mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-[720px] flex-col rounded-2xl px-7 pb-24 pt-7 sm:min-h-[calc(100vh-5.5rem)] sm:px-14 sm:pb-28 sm:pt-10">
         <PageHeader />
-        {children}
-        <WaxSeal className="absolute bottom-5 right-5 sm:bottom-7 sm:right-7" />
+        <div className="flex-1">{children}</div>
+        <WaxSeal className="absolute bottom-6 right-6 sm:bottom-8 sm:right-8" />
       </div>
     </main>
   );

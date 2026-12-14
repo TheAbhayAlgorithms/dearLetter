@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #f8f4ec;
-  --paper-edge: #e4dccf;
-  --paper-shadow: 0 24px 60px -15px rgba(24, 22, 18, 0.32), 0 4px 16px -4px rgba(24, 22, 18, 0.14);
+  --paper: rgba(248, 244, 236, 0.78);
+  --paper-edge: rgba(255, 255, 255, 0.45);
+  --paper-shadow: 0 24px 60px -15px rgba(18, 22, 28, 0.25), 0 4px 16px -4px rgba(18, 22, 28, 0.1);
   --backdrop-image: url("/bg-day.jpg");
-  --backdrop-tint: linear-gradient(180deg, rgba(25, 45, 72, 0.08) 0%, rgba(18, 28, 20, 0.14) 100%);
-  --ink: #2a2621;
-  --muted: #766e62;
-  --hairline: #e2dad0;
+  --backdrop-tint: linear-gradient(180deg, rgba(25, 45, 72, 0.06) 0%, rgba(18, 28, 20, 0.12) 100%);
+  --ink: #221f1b;
+  --muted: #5f584d;
+  --hairline: rgba(42, 38, 33, 0.14);
   --wax: #9e2a2b;
 
   --hl-blue-ink: #2b6cb0;
@@ -24,14 +24,14 @@
 }
 
 :root[data-theme="dark"] {
-  --paper: #1e1b18;
-  --paper-edge: #342f29;
-  --paper-shadow: 0 28px 70px -12px rgba(0, 0, 0, 0.68), 0 6px 20px -4px rgba(0, 0, 0, 0.45);
+  --paper: rgba(16, 21, 33, 0.56);
+  --paper-edge: rgba(255, 255, 255, 0.12);
+  --paper-shadow: 0 28px 70px -12px rgba(0, 0, 0, 0.55), 0 6px 20px -4px rgba(0, 0, 0, 0.35);
   --backdrop-image: url("/bg-night.jpg");
-  --backdrop-tint: linear-gradient(180deg, rgba(8, 12, 24, 0.25) 0%, rgba(6, 9, 18, 0.35) 100%);
-  --ink: #efe8dc;
-  --muted: #a69d8e;
-  --hairline: #38322c;
+  --backdrop-tint: linear-gradient(180deg, rgba(8, 12, 24, 0.22) 0%, rgba(6, 9, 18, 0.3) 100%);
+  --ink: #f2ece2;
+  --muted: #b5ad9f;
+  --hairline: rgba(255, 255, 255, 0.12);
   --wax: #b23334;
 
   --hl-blue-ink: #7ab3f5;
@@ -48,14 +48,14 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #1e1b18;
-    --paper-edge: #342f29;
-    --paper-shadow: 0 28px 70px -12px rgba(0, 0, 0, 0.68), 0 6px 20px -4px rgba(0, 0, 0, 0.45);
+    --paper: rgba(16, 21, 33, 0.56);
+    --paper-edge: rgba(255, 255, 255, 0.12);
+    --paper-shadow: 0 28px 70px -12px rgba(0, 0, 0, 0.55), 0 6px 20px -4px rgba(0, 0, 0, 0.35);
     --backdrop-image: url("/bg-night.jpg");
-    --backdrop-tint: linear-gradient(180deg, rgba(8, 12, 24, 0.25) 0%, rgba(6, 9, 18, 0.35) 100%);
-    --ink: #efe8dc;
-    --muted: #a69d8e;
-    --hairline: #38322c;
+    --backdrop-tint: linear-gradient(180deg, rgba(8, 12, 24, 0.22) 0%, rgba(6, 9, 18, 0.3) 100%);
+    --ink: #f2ece2;
+    --muted: #b5ad9f;
+    --hairline: rgba(255, 255, 255, 0.12);
     --wax: #b23334;
 
     --hl-blue-ink: #7ab3f5;
@@ -102,6 +102,8 @@ body {
 
 .paper-card {
   background-color: var(--paper);
+  backdrop-filter: blur(20px) saturate(1.18);
+  -webkit-backdrop-filter: blur(20px) saturate(1.18);
   border: 1px solid var(--paper-edge);
   box-shadow: var(--paper-shadow);
   transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
