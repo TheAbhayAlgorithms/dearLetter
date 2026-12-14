@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --paper: rgba(248, 244, 236, 0.78);
-  --paper-edge: rgba(255, 255, 255, 0.45);
-  --paper-shadow: 0 24px 60px -15px rgba(18, 22, 28, 0.25), 0 4px 16px -4px rgba(18, 22, 28, 0.1);
+  --paper: rgba(250, 247, 240, 0.56);
+  --paper-edge: rgba(255, 255, 255, 0.42);
+  --paper-shadow: 0 24px 60px -15px rgba(18, 22, 28, 0.2), 0 4px 16px -4px rgba(18, 22, 28, 0.08);
   --backdrop-image: url("/bg-day.jpg");
-  --backdrop-tint: linear-gradient(180deg, rgba(25, 45, 72, 0.06) 0%, rgba(18, 28, 20, 0.12) 100%);
-  --ink: #221f1b;
-  --muted: #5f584d;
-  --hairline: rgba(42, 38, 33, 0.14);
+  --backdrop-tint: linear-gradient(180deg, rgba(25, 45, 72, 0.04) 0%, rgba(18, 28, 20, 0.08) 100%);
+  --ink: #1a1714;
+  --muted: #4b453d;
+  --hairline: rgba(26, 23, 20, 0.14);
   --wax: #9e2a2b;
 
   --hl-blue-ink: #2b6cb0;
