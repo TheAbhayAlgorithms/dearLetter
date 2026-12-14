@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { PageHeader } from "../../components/page-header";
+import { PaperShell } from "../../components/paper-shell";
 
 function VerifyContent() {
   const params = useParams<{ token: string }>();
@@ -25,9 +25,8 @@ function VerifyContent() {
   }, [letterId, params.token]);
 
   return (
-    <main className="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
-      <PageHeader />
-      <section className="mx-auto mt-20 max-w-[640px] text-center">
+    <PaperShell>
+      <section className="mt-14 text-center">
         <h1 className="font-serif text-3xl">
           {status === "waiting" ? "Opening the seal..." : status === "sealed" ? "Your letter is sealed" : "This link cannot be used"}
         </h1>
@@ -45,13 +44,13 @@ function VerifyContent() {
           Go to My letters
         </a>
       </section>
-    </main>
+    </PaperShell>
   );
 }
 
 export default function VerifyPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 pt-8"><PageHeader /></main>}>
+    <Suspense fallback={<PaperShell><div className="mt-14 h-40" /></PaperShell>}>
       <VerifyContent />
     </Suspense>
   );

@@ -1,4 +1,4 @@
-import { PageHeader } from "../components/page-header";
+import { PaperShell } from "../components/paper-shell";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -15,9 +15,8 @@ async function CheckInboxContent({
     : "your chosen date";
 
   return (
-    <main className="min-h-screen px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
-      <PageHeader />
-      <section className="mx-auto mt-20 max-w-[640px] text-center">
+    <PaperShell>
+      <section className="mt-14 text-center">
         <div className="mx-auto h-10 w-10 rounded-full border border-wax" aria-hidden="true" />
         <h1 className="mt-7 font-serif text-3xl">Check your inbox</h1>
         <p className="mx-auto mt-5 max-w-md leading-7 text-muted">
@@ -28,7 +27,7 @@ async function CheckInboxContent({
           Write another letter
         </Link>
       </section>
-    </main>
+    </PaperShell>
   );
 }
 
@@ -38,7 +37,7 @@ export default function CheckInboxPage({
   searchParams: Promise<{ date?: string; email?: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="min-h-screen px-5 pt-8"><PageHeader /></main>}>
+    <Suspense fallback={<PaperShell><div className="mt-14 h-40" /></PaperShell>}>
       <CheckInboxContent searchParams={searchParams} />
     </Suspense>
   );

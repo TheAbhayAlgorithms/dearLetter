@@ -5,9 +5,11 @@ import {
   advanceTestDate,
   isSendRecoveryDue,
   overdueNote,
+  renderLetterHtml,
   retryDelayMinutes,
   shouldMarkLate,
 } from "../lib/delivery";
+import { stripHighlightMarkup } from "../lib/highlights";
 
 test("retry delays increase over several days", () => {
   assert.deepEqual(
@@ -48,4 +50,12 @@ test("advance test dates cover 1, 5 and 10 year horizons", () => {
   assert.equal(advanceTestDate("2028-02-29", 1), "2029-02-28");
   assert.equal(advanceTestDate("2028-02-29", 10), "2038-02-28");
   assert.equal(advanceTestDate("2027-01-13", 1), "2028-01-13");
+});
+
+test("highlighted letter text renders safely in HTML and strips cleanly in plain text", () => {
+  const input = "Remember [[hl:blue]]who you talk to[[/hl]] and <stay> strong.";
+  assert.equal(stripHighlightMarkup(input), "Remember who you talk to and <stay> strong.");
+  const html = renderLetterHtml(input);
+  assert.match(html, /<span style="color:#2b6cb0;/);
+  assert.match(html, /&lt;stay&gt;/);
 });
