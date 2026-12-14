@@ -111,37 +111,22 @@ body {
 
 .hl-blue {
   color: var(--hl-blue-ink);
-  background-color: var(--hl-blue-bg);
-  border-radius: 3px;
-  padding: 0 3px;
 }
 
 .hl-amber {
   color: var(--hl-amber-ink);
-  background-color: var(--hl-amber-bg);
-  border-radius: 3px;
-  padding: 0 3px;
 }
 
 .hl-crimson {
   color: var(--hl-crimson-ink);
-  background-color: var(--hl-crimson-bg);
-  border-radius: 3px;
-  padding: 0 3px;
 }
 
 .hl-green {
   color: var(--hl-green-ink);
-  background-color: var(--hl-green-bg);
-  border-radius: 3px;
-  padding: 0 3px;
 }
 
 .hl-violet {
   color: var(--hl-violet-ink);
-  background-color: var(--hl-violet-bg);
-  border-radius: 3px;
-  padding: 0 3px;
 }
 
 .letter-editor:empty::before {

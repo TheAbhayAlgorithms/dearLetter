@@ -34,7 +34,7 @@ export function renderLetterHtml(value: string) {
     (_match, color: string, content: string) => {
       if (!isHighlightColor(color)) return content;
       const palette = COLOR_MAP[color];
-      return `<span style="color:${palette.color};background-color:${palette.bg};padding:0 3px;border-radius:3px;">${content}</span>`;
+      return `<span style="color:${palette.color};">${content}</span>`;
     },
   );
   return withHighlights.replace(/\n/g, "<br>");
