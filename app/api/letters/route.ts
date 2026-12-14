@@ -18,8 +18,11 @@ const schema = z.object({
 export async function POST(request: Request) {
   const forwarded = request.headers.get("x-forwarded-for");
   const ip = forwarded?.split(",")[0]?.trim() || "local";
-  if (!allowRequest(`letter:${ip}`, 5)) {
-    return NextResponse.json({ error: "Too many letters. Please wait before trying again." }, { status: 429 });
+  if (!allowRequest(`letter:${ip}`, 5, 24 * 60 * 60 * 1000)) {
+    return NextResponse.json(
+      { error: "You have used all 5 letter slots for today. Please come back tomorrow." },
+      { status: 429 },
+    );
   }
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) {
@@ -57,6 +60,19 @@ export async function POST(request: Request) {
       [email.toLowerCase(), timezone],
     );
     const userId = userResult.rows[0].id as string;
+    const dailyResult = await client.query(
+      `SELECT COUNT(*)::int AS count
+       FROM letters
+       WHERE user_id = $1 AND written_at >= now() - interval '24 hours'`,
+      [userId],
+    );
+    if (Number(dailyResult.rows[0]?.count ?? 0) >= 5) {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { error: "You have used all 5 letter slots for today. Please come back tomorrow." },
+        { status: 429 },
+      );
+    }
     const encrypted = encryptLetter(body);
     const letterResult = await client.query(
       `INSERT INTO letters (
@@ -135,5 +151,9 @@ export async function GET() {
         ? decryptLetter(letter.encrypted_body, letter.encrypted_data_key)
         : null,
   }));
-  return NextResponse.json({ letters });
+  const usedToday = result.rows.filter((letter) => {
+    if (!letter.written_at) return false;
+    return Date.now() - new Date(letter.written_at).getTime() < 24 * 60 * 60 * 1000;
+  }).length;
+  return NextResponse.json({ letters, usedToday });
 }

@@ -1,12 +1,13 @@
 export function SlotsCard({
-  inTransit = 0,
+  used = 0,
   maxSlots = 5,
 }: {
-  inTransit?: number;
+  used?: number;
   maxSlots?: number;
 }) {
-  const used = Math.min(Math.max(inTransit, 0), maxSlots);
-  const free = Math.max(maxSlots - used, 0);
+  const clampedUsed = Math.min(Math.max(used, 0), maxSlots);
+  const free = Math.max(maxSlots - clampedUsed, 0);
+  const exhausted = free === 0;
 
   return (
     <div className="rounded-lg border border-hairline bg-ink/[0.03] px-4 py-3.5">
@@ -21,13 +22,15 @@ export function SlotsCard({
           <span
             key={index}
             className={`h-[3px] flex-1 rounded-full transition-colors ${
-              index < used ? "bg-wax" : "bg-muted/35"
+              index < clampedUsed ? "bg-wax" : "bg-muted/35"
             }`}
           />
         ))}
       </div>
-      <p className="mt-2.5 text-xs text-muted">
-        {inTransit} {inTransit === 1 ? "letter" : "letters"} in transit
+      <p className={`mt-2.5 text-xs ${exhausted ? "font-medium text-wax" : "text-muted"}`}>
+        {exhausted
+          ? "All 5 slots used for today. Come back tomorrow."
+          : `${clampedUsed} ${clampedUsed === 1 ? "letter" : "letters"} sent today`}
       </p>
     </div>
   );

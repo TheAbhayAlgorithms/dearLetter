@@ -96,6 +96,31 @@ function populateEditor(root: HTMLElement, serialized: string) {
   }
 }
 
+function todayKey() {
+  return dateInputValue(new Date());
+}
+
+function readDailyUsed(): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    const raw = window.localStorage.getItem("dear-later-daily-slots");
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw) as { date?: string; count?: number };
+    if (parsed.date !== todayKey()) return 0;
+    return Math.min(Math.max(Number(parsed.count ?? 0), 0), 5);
+  } catch {
+    return 0;
+  }
+}
+
+function writeDailyUsed(count: number) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(
+    "dear-later-daily-slots",
+    JSON.stringify({ date: todayKey(), count: Math.min(Math.max(count, 0), 5) }),
+  );
+}
+
 const emptySubscribe = () => () => {};
 
 export default function WritePage() {
@@ -125,17 +150,20 @@ function WriteForm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [activeHighlight, setActiveHighlight] = useState<HighlightColor | null>(null);
-  const [inTransit, setInTransit] = useState(0);
+  const [usedToday, setUsedToday] = useState(() => readDailyUsed());
 
   useEffect(() => {
     fetch("/api/letters")
       .then(async (res) => {
         if (!res.ok) return;
-        const data = (await res.json()) as { letters?: Array<{ status: string }> };
-        const count = (data.letters ?? []).filter(
-          (l) => l.status === "sealed" || l.status === "retrying" || l.status === "sending",
-        ).length;
-        setInTransit(count);
+        const data = (await res.json()) as { usedToday?: number };
+        if (typeof data.usedToday === "number") {
+          setUsedToday((prev) => {
+            const next = Math.min(Math.max(prev, data.usedToday ?? 0), 5);
+            writeDailyUsed(next);
+            return next;
+          });
+        }
       })
       .catch(() => undefined);
   }, []);
@@ -295,9 +323,14 @@ function WriteForm() {
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { error?: string } | null;
+        if (response.status === 429) {
+          setUsedToday(5);
+          writeDailyUsed(5);
+        }
         setError(data?.error ?? "We could not prepare the letter. Please try again.");
         return;
       }
+      writeDailyUsed(usedToday + 1);
       window.localStorage.removeItem("dear-later-draft");
       router.push(
         `/check-inbox?date=${encodeURIComponent(deliveryDate)}&email=${encodeURIComponent(email)}`,
@@ -449,10 +482,10 @@ function WriteForm() {
 
           <button
             type="submit"
-            disabled={submitting || !stripHighlightMarkup(body).trim() || !email || !deliveryDate}
+            disabled={submitting || usedToday >= 5 || !stripHighlightMarkup(body).trim() || !email || !deliveryDate}
             className="mt-6 h-12 w-full rounded-sm bg-wax px-6 text-sm font-medium text-[#fffaf2] transition-opacity disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
           >
-            {submitting ? "Sealing..." : "Seal letter"}
+            {submitting ? "Sealing..." : usedToday >= 5 ? "Come back tomorrow" : "Seal letter"}
           </button>
           {error && (
             <p role="alert" className="mt-3 text-sm text-wax">
@@ -463,7 +496,7 @@ function WriteForm() {
             We&apos;ll send a confirmation link first. Nothing is sealed until you open it.
           </p>
           <div className="mt-6 max-w-sm">
-            <SlotsCard inTransit={inTransit} maxSlots={5} />
+            <SlotsCard used={usedToday} maxSlots={5} />
           </div>
         </section>
       </form>

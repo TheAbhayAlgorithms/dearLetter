@@ -21,6 +21,7 @@ export default function MyLettersPage() {
     body: string | null;
   }>>([]);
   const [signedIn, setSignedIn] = useState(false);
+  const [usedToday, setUsedToday] = useState(0);
 
   useEffect(() => {
     fetch("/api/letters")
@@ -28,6 +29,7 @@ export default function MyLettersPage() {
         if (!response.ok) return;
         const data = await response.json();
         setLetters(data.letters ?? []);
+        setUsedToday(typeof data.usedToday === "number" ? data.usedToday : 0);
         setSignedIn(true);
       })
       .catch(() => undefined);
@@ -121,14 +123,7 @@ export default function MyLettersPage() {
         {signedIn && (
           <div>
           <div className="mt-6">
-            <SlotsCard
-              inTransit={
-                letters.filter(
-                  (l) => l.status === "sealed" || l.status === "retrying" || l.status === "sending",
-                ).length
-              }
-              maxSlots={5}
-            />
+            <SlotsCard used={usedToday} maxSlots={5} />
           </div>
           <div className="mt-8 border-b border-hairline pb-6">
             <label htmlFor="backup-email" className="block text-sm text-muted">
