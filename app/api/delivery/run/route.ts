@@ -4,6 +4,7 @@ import { decryptLetter } from "@/lib/encryption";
 import { emailProvider } from "@/lib/email";
 import { overdueNote, renderLetterHtml, retryDelayMinutes } from "@/lib/delivery";
 import { stripHighlightMarkup } from "@/lib/highlights";
+import { generateLetterPdf } from "@/lib/pdf";
 
 export async function GET(request: Request) {
   return POST(request);
@@ -69,12 +70,23 @@ export async function POST(request: Request) {
           ? `A letter from ${written}`
           : "A letter from your past";
         const plainBody = stripHighlightMarkup(body);
+        const pdfBuffer = await generateLetterPdf({
+          title: letter.title,
+          body,
+          writtenLabel: `Written ${written}`,
+        });
         const sent = await provider.send({
           to: recipient,
           subject,
           idempotencyKey: letter.idempotency_key,
-          text: `You wrote this on ${written}. Here is what you wanted to remember.\n\n${plainBody}${lateNote}\n\nWrite back to your future self: ${process.env.APP_URL ?? "http://localhost:3000"}`,
-          html: `<p>You wrote this on ${written}. Here is what you wanted to remember.</p><article>${renderLetterHtml(body)}</article>${lateNote ? `<p><em>${renderLetterHtml(lateNote.trim())}</em></p>` : ""}<p><a href="${process.env.APP_URL ?? "http://localhost:3000"}">Write back to your future self</a></p>`,
+          text: `You wrote this on ${written}. Your letter is attached as a PDF.\n\n${plainBody}${lateNote}\n\nWrite back to your future self: ${process.env.APP_URL ?? "http://localhost:3000"}`,
+          html: `<p>You wrote this on ${written}. Your letter is attached as a PDF.</p><article>${renderLetterHtml(body)}</article>${lateNote ? `<p><em>${renderLetterHtml(lateNote.trim())}</em></p>` : ""}<p><a href="${process.env.APP_URL ?? "http://localhost:3000"}">Write back to your future self</a></p>`,
+          attachments: [
+            {
+              filename: `dear-later-${new Date(letter.written_at).toISOString().slice(0, 10)}.pdf`,
+              content: pdfBuffer,
+            },
+          ],
         });
         await client.query(
           `UPDATE letters SET status = 'sent', sent_at = now(), last_error = NULL

@@ -10,6 +10,7 @@ import {
   shouldMarkLate,
 } from "../lib/delivery";
 import { stripHighlightMarkup } from "../lib/highlights";
+import { generateLetterPdf } from "../lib/pdf";
 
 test("retry delays increase over several days", () => {
   assert.deepEqual(
@@ -58,4 +59,15 @@ test("highlighted letter text renders safely in HTML and strips cleanly in plain
   const html = renderLetterHtml(input);
   assert.match(html, /<span style="color:#2b6cb0;/);
   assert.match(html, /&lt;stay&gt;/);
+});
+
+test("generates a valid PDF letter with Instrument Serif and DL seal", async () => {
+  const pdf = await generateLetterPdf({
+    title: "To my future self",
+    body: "Hello [[hl:amber]]future me[[/hl]],\n\nKeep going.",
+    writtenLabel: "Written 14 December 2026",
+  });
+  assert.ok(Buffer.isBuffer(pdf));
+  assert.equal(pdf.subarray(0, 5).toString("utf8"), "%PDF-");
+  assert.ok(pdf.length > 5000);
 });

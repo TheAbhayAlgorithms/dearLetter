@@ -1,5 +1,10 @@
 import { Resend } from "resend";
 
+export interface EmailAttachment {
+  filename: string;
+  content: Buffer;
+}
+
 export interface TransactionalEmailProvider {
   send(input: {
     to: string;
@@ -7,6 +12,7 @@ export interface TransactionalEmailProvider {
     html: string;
     text: string;
     idempotencyKey?: string;
+    attachments?: EmailAttachment[];
   }): Promise<{ id: string }>;
 }
 
@@ -23,6 +29,7 @@ class ResendProvider implements TransactionalEmailProvider {
     html: string;
     text: string;
     idempotencyKey?: string;
+    attachments?: EmailAttachment[];
   }) {
     const from = process.env.EMAIL_FROM ?? "Dear Later <letters@letters.example>";
     const { idempotencyKey, ...message } = input;
