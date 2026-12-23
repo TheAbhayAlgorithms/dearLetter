@@ -1,69 +1,79 @@
-# Dear Later
+# Dear Later (`dearLetter`)
 
-Dear Later is a Next.js, TypeScript and PostgreSQL service for sealed, future-dated letters.
+Next.js, TypeScript, and PostgreSQL service for sealed, future-dated letters.
 
-## Setup
+## Key Features
 
-1. Install dependencies: `npm install`
-2. Copy `.env.example` to `.env.local`
-3. Provision PostgreSQL and run `psql "$DATABASE_URL" -f migrations/001_initial.sql`
-4. Configure a Resend API key and the sending subdomain
-5. Start the app: `npm run dev`
+- **Sealed Future-Dated Letters**: Create and schedule letters for future delivery (`/api/letters`, `/api/delivery/run`).
+- **Magic-Link Sign-In**: Passwordless verification tokens via `/api/auth/signin` and `/api/auth/verify/[token]`.
+- **PDF Generation & Email Delivery**: Generates PDFs with `pdf-lib` + `@pdf-lib/fontkit` and delivers emails via Resend.
 
-For a local PostgreSQL container:
+## Tech Stack
+
+- **Framework**: Next.js 16.5 (App Router), React 19, TypeScript 5, Tailwind CSS v4
+- **Database & Validation**: PostgreSQL (`pg`), Zod v4
+- **Email & PDF**: `resend`, `pdf-lib`, `@pdf-lib/fontkit`
+
+## Prerequisites
+
+- Node.js 20+ and npm
+- PostgreSQL (or Docker via `compose.yaml`)
+- Resend API key
+
+## Installation & Running
 
 ```bash
+git clone https://github.com/TheAbhayAlgorithms/dearLetter.git
+cd dearLetter
+npm install
+cp .env.example .env.local
 docker compose up -d postgres
 npm run db:migrate
+npm run dev
 ```
 
-Set `DATABASE_URL=postgresql://dear_later:local-development-only@localhost:5432/dear_later`.
+Available scripts in `package.json`:
 
-## Environment
+- `npm run dev` — Start development server
+- `npm run build` — Run `prebuild` (`npm run lint && npm test`) and `next build`
+- `npm run start` — Start production server
+- `npm run lint` — Run ESLint
+- `npm test` — Run tests (`tsx --test tests/*.test.ts`)
+- `npm run db:migrate` — Run database migrations (`tsx scripts/migrate.ts`)
+- `npm run smoke` — Run smoke script (`tsx scripts/smoke.ts`)
 
-- `DATABASE_URL`: PostgreSQL connection string
-- `LETTER_MASTER_KEY`: secret used to protect per-letter data keys
-- `SESSION_SECRET`: secret used to sign passwordless sign-in sessions
-- `RESEND_API_KEY`: transactional email provider key
-- `EMAIL_FROM`: sender address on the dedicated letters subdomain
-- `APP_URL`: public application URL
+## Environment Variables
 
-## Delivery
+See `.env.example`:
 
-Run `POST /api/delivery/run` every five minutes through a platform cron or worker. The
-database query uses `FOR UPDATE SKIP LOCKED`; the letter idempotency key and status transitions
-prevent duplicate sends across workers.
-
-Configure provider delivery and bounce webhooks to update `delivery_events`. Never silently
-discard a hard bounce: keep the letter, try the backup email and let the owner update the address.
-
-Set `CRON_SECRET` and send `Authorization: Bearer <CRON_SECRET>` from external cron.
-Monitor `GET /api/delivery/health`; it fails unless the worker ran within 15 minutes.
-
-## DNS and email
-
-Send from `letters.yourdomain.com`. Configure SPF, DKIM and DMARC, warm the subdomain,
-test inbox placement across major providers, and keep domain registration renewed.
-
-## Deployment checklist
-
-Before accepting letters in production:
-
-- Set every value in `.env.example` in the deployment platform; never commit `.env.local`
-- Run `npm run db:migrate` against the production database
-- Generate `LETTER_MASTER_KEY` and `SESSION_SECRET` as separate high-entropy secrets
-- Configure the dedicated sender domain, SPF, DKIM, DMARC and provider webhooks
-- Configure the cron route with `Authorization: Bearer <CRON_SECRET>` every five minutes
-- Alert on `/api/delivery/health` for any 503 response or five-minute heartbeat gap
-- Configure cross-region database and key backups, then record restore-test dates
-
-## Backups
-
-Take daily encrypted PostgreSQL backups in a second region. Restore to an isolated
-environment every quarter and verify that both letter ciphertext and key material remain
-recoverable. Keep key material in a separate KMS or secret-manager backup.
+| Variable | Purpose |
+| :--- | :--- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `APP_URL` | Base application URL (defaults to `http://localhost:3000`) |
+| `SESSION_SECRET` | Secret for signing/verifying auth sessions |
+| `RESEND_API_KEY` | Resend API key for magic links and letter delivery |
+| `CRON_SECRET` | Bearer secret protecting `/api/delivery/run` |
 
 ## Tests
 
-Run `npm test` for scheduling and encryption tests. Run `npm run lint` and `npm run build`
-before deployment.
+```bash
+npm test
+```
+
+## Folder Structure
+
+```text
+.
+├── app/            # Next.js App Router pages, API routes, sitemap, robots
+├── lib/            # Database, email, PDF, and auth helpers
+├── migrations/     # SQL schema migrations
+├── scripts/        # migrate.ts and smoke.ts
+├── tests/          # tsx test suite
+├── compose.yaml    # Local PostgreSQL container
+└── .env.example    # Environment variable template
+```
+
+## Contributing
+
+1. Fork the repository and create a feature branch.
+2. Run `npm run lint`, `npm test`, and `npm run build` before opening a pull request.
